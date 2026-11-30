@@ -1,0 +1,633 @@
+/* =====================================================================
+ * Stanke · interfaz web
+ * Usa SOLO la API REST (fetch). Nunca se conecta a la base de datos.
+ * Todo error de la API se muestra tal cual: "HTTP <código> · <mensaje>".
+ * ===================================================================== */
+
+// La interfaz la sirve la misma API (http://localhost:8080/), así que las rutas
+// son relativas. Si se abre el archivo directamente (file://) se usa
+// http://localhost:8080; desde otro servidor: index.html?api=http://host:puerto
+// (la API tiene CORS habilitado).
+const API = new URLSearchParams(location.search).get("api")
+  || (location.protocol === "file:" ? "http://localhost:8080" : "");
+
+document.getElementById("api-url").textContent = API || location.origin;
+
+/* ---------------------------------------------------------------------
+ * Llamadas a la API y mensajes
+ * ------------------------------------------------------------------- */
+
+/** fetch + JSON. Si la respuesta no es 2xx lanza {status, mensaje} con el texto de la API. */
+async function api(metodo, ruta, cuerpo) {
+  const opciones = { method: metodo, headers: {} };
+  if (cuerpo !== undefined) {
+    opciones.headers["Content-Type"] = "application/json";
+    opciones.body = JSON.stringify(cuerpo);
+  }
+  let resp;
+  try {
+    resp = await fetch(API + ruta, opciones);
+  } catch (e) {
+    throw { status: 0, mensaje: "No se pudo conectar con la API (" + (API || location.origin) + "). ¿Está corriendo?" };
+  }
+  const texto = await resp.text();
+  const datos = texto ? JSON.parse(texto) : null;
+  if (!resp.ok) {
+    throw { status: resp.status, mensaje: (datos && datos.error) || resp.statusText };
+  }
+  return datos;
+}
+
+const caja = document.getElementById("mensaje");
+const cajaTexto = document.getElementById("mensaje-texto");
+document.getElementById("mensaje-cerrar").onclick = () => caja.classList.add("oculto");
+
+function mostrarOk(texto) {
+  caja.className = "mensaje ok";
+  cajaTexto.textContent = texto;
+}
+
+/** Muestra el error que devolvió la API, con su código HTTP, sin reemplazar el mensaje. */
+function mostrarError(err) {
+  caja.className = "mensaje error";
+  cajaTexto.textContent = err && err.status !== undefined
+    ? (err.status ? "HTTP " + err.status + " · " : "") + err.mensaje
+    : String(err);
+}
+
+/** Ejecuta una acción y muestra su error si falla. */
+async function intentar(accion) {
+  try { return await accion(); }
+  catch (e) { mostrarError(e); return undefined; }
+}
+
+/* ---------------------------------------------------------------------
+ * Utilidades de presentación
+ * ------------------------------------------------------------------- */
+
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
+  (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dinero = (v) => v === null || v === undefined || v === "" ? "—" : Number(v).toFixed(2);
+const fecha = (v) => {
+  if (!v) return "—";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;                       // DATE
+  const d = new Date(v);
+  return isNaN(d) ? v : d.toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" });
+};
+
+/**
+ * Pinta una tabla. columnas: [{t: "Título", v: fila => html, num: true}]
+ * Los valores se escapan salvo que la columna use html: true.
+ */
+function tabla(el, columnas, filas, vacio = "Sin datos") {
+  const cab = "<tr>" + columnas.map(c => `<th class="${c.num ? "num" : ""}">${esc(c.t)}</th>`).join("") + "</tr>";
+  const cuerpo = filas.length
+    ? filas.map(f => "<tr>" + columnas.map(c => {
+        const valor = c.v(f);
+        return `<td class="${c.num ? "num" : ""} ${c.clase || ""}">${c.html ? valor : esc(valor)}</td>`;
+      }).join("") + "</tr>").join("")
+    : `<tr><td class="vacio" colspan="${columnas.length}">${esc(vacio)}</td></tr>`;
+  el.innerHTML = cab + cuerpo;
+}
+
+function precioHtml(j) {
+  return Number(j.descuento) > 0
+    ? `<span class="tachado">${dinero(j.precio)}</span><b>${dinero(j.precioVigente)}</b> <span class="etiqueta verde">-${Number(j.descuento)}%</span>`
+    : dinero(j.precioVigente ?? j.precio);
+}
+
+/* ---------------------------------------------------------------------
+ * Pestañas
+ * ------------------------------------------------------------------- */
+
+const cargadores = {};          // pestaña → función que la recarga al abrirla
+document.querySelectorAll("#pestanas button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#pestanas button").forEach(x => x.classList.toggle("activa", x === b));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("activa", t.id === "tab-" + b.dataset.tab));
+  if (cargadores[b.dataset.tab]) cargadores[b.dataset.tab]();
+});
+
+/* =====================================================================
+ * COMPRAR · caso de uso principal
+ * ===================================================================== */
+
+const C = {
+  jugador: document.getElementById("c-jugador"),
+  saldo: document.getElementById("c-saldo"),
+  catalogo: document.getElementById("c-catalogo"),
+  carrito: document.getElementById("c-carrito"),
+  total: document.getElementById("c-total"),
+  resultado: document.getElementById("c-resultado"),
+};
+let catalogoComprar = [];       // filas de GET /catalogo
+let carrito = [];               // ids en el orden en que se agregaron
+let bibliotecaIds = new Set();
+
+async function cargarJugadores() {
+  const jugadores = await api("GET", "/usuarios?rol=jugador");
+  const actual = C.jugador.value;
+  C.jugador.innerHTML = jugadores.map(u =>
+    `<option value="${u.id}">${esc(u.id + " · " + u.nombre)}${u.estado !== "activo" ? " (suspendido)" : ""}</option>`).join("");
+  if (actual) C.jugador.value = actual;
+}
+
+async function cargarComprar() {
+  await intentar(async () => {
+    if (!C.jugador.options.length) await cargarJugadores();
+    catalogoComprar = await api("GET", "/catalogo");
+    await cargarJugador();
+  });
+}
+
+/** Saldo, compras, biblioteca, deseos y recomendaciones del jugador elegido. */
+async function cargarJugador() {
+  const id = C.jugador.value;
+  if (!id) return;
+  const [usuario, compras, biblioteca, deseos, recomendaciones] = await Promise.all([
+    api("GET", `/usuarios/${id}`),
+    api("GET", `/usuarios/${id}/compras`),
+    api("GET", `/usuarios/${id}/biblioteca`),
+    api("GET", `/usuarios/${id}/deseos`),
+    api("GET", `/usuarios/${id}/recomendaciones`),
+  ]);
+  C.saldo.textContent = dinero(usuario.saldo);
+  bibliotecaIds = new Set(biblioteca.map(b => b.videojuegoId));
+  pintarCatalogoComprar();
+
+  tabla(document.getElementById("c-compras"), [
+    { t: "#", v: c => c.id, num: true },
+    { t: "Juego", v: c => c.videojuego },
+    { t: "Fecha", v: c => fecha(c.fecha) },
+    { t: "Monto", v: c => dinero(c.monto), num: true },
+    { t: "Estado", v: c => `<span class="etiqueta ${c.estado === "completada" ? "verde" : ""}">${esc(c.estado)}</span>`, html: true },
+    { t: "", v: c => `<button class="mini peligro" data-reembolso="${c.id}" ${c.reembolsable ? "" : "disabled title='Solo compras completadas de hace menos de 14 días'"}>Reembolsar</button>`, html: true, clase: "acciones" },
+  ], compras, "Este jugador no tiene compras");
+
+  tabla(document.getElementById("c-biblioteca"), [
+    { t: "Juego", v: b => b.titulo },
+    { t: "Estudio", v: b => b.desarrollador },
+    { t: "Desde", v: b => fecha(b.fechaAdquisicion) },
+    { t: "Mi nota", v: b => b.miCalificacion ?? "—", num: true },
+  ], biblioteca, "Biblioteca vacía");
+
+  tabla(document.getElementById("c-deseos"), [
+    { t: "Juego", v: d => d.titulo },
+    { t: "Precio hoy", v: d => precioHtml(d), html: true, num: true },
+    { t: "", v: d => `<button class="mini peligro" data-quitar-deseo="${d.id}">Quitar</button>`, html: true },
+  ], deseos, "Sin juegos en la lista de deseos");
+
+  tabla(document.getElementById("c-recomendaciones"), [
+    { t: "Juego", v: r => r.titulo },
+    { t: "Géneros", v: r => r.generos },
+    { t: "Nota", v: r => r.calificacion ?? "—", num: true },
+  ], recomendaciones, "Sin recomendaciones");
+}
+
+function pintarCatalogoComprar() {
+  tabla(C.catalogo, [
+    { t: "", v: j => `<input type="checkbox" data-carrito="${j.id}" ${carrito.includes(j.id) ? "checked" : ""}>`, html: true },
+    { t: "Juego", v: j => `${esc(j.titulo)} ${bibliotecaIds.has(j.id) ? '<span class="etiqueta">en tu biblioteca</span>' : ""}`, html: true },
+    { t: "Géneros", v: j => j.generos },
+    { t: "Estudio", v: j => j.desarrollador },
+    { t: "Precio", v: j => precioHtml(j), html: true, num: true },
+    { t: "", v: j => `<button class="mini" data-deseo="${j.id}" title="Agregar a la lista de deseos">♡ Deseo</button>`, html: true },
+  ], catalogoComprar, "No hay juegos publicados");
+  pintarCarrito();
+}
+
+function pintarCarrito() {
+  const juegos = carrito.map(id => catalogoComprar.find(j => j.id === id)).filter(Boolean);
+  C.carrito.innerHTML = juegos.length
+    ? juegos.map(j => `<li>${esc(j.titulo)} — ${dinero(j.precioVigente)}${bibliotecaIds.has(j.id) ? ' <span class="etiqueta roja">ya lo tiene</span>' : ""}</li>`).join("")
+    : '<li class="ayuda" style="list-style:none;margin-left:-22px">Marque juegos en el catálogo</li>';
+  C.total.textContent = dinero(juegos.reduce((s, j) => s + Number(j.precioVigente), 0));
+}
+
+C.jugador.onchange = () => { carrito = []; C.resultado.innerHTML = ""; intentar(cargarJugador); };
+
+C.catalogo.addEventListener("change", (e) => {
+  const id = Number(e.target.dataset.carrito);
+  if (!id) return;
+  carrito = e.target.checked ? [...carrito, id] : carrito.filter(x => x !== id);
+  pintarCarrito();
+});
+
+C.catalogo.addEventListener("click", (e) => {
+  const id = e.target.dataset.deseo;
+  if (!id) return;
+  intentar(async () => {
+    await api("POST", `/usuarios/${C.jugador.value}/deseos/${id}`);
+    mostrarOk("Juego agregado a la lista de deseos");
+    await cargarJugador();
+  });
+});
+
+document.getElementById("c-deseos").addEventListener("click", (e) => {
+  const id = e.target.dataset.quitarDeseo;
+  if (!id) return;
+  intentar(async () => {
+    await api("DELETE", `/usuarios/${C.jugador.value}/deseos/${id}`);
+    mostrarOk("Juego quitado de la lista de deseos");
+    await cargarJugador();
+  });
+});
+
+document.getElementById("c-vaciar").onclick = () => { carrito = []; pintarCatalogoComprar(); };
+
+/** POST /compras: todo o nada. Si falla se muestra el mensaje de la API y se recargan los datos. */
+document.getElementById("c-comprar").onclick = () => intentar(async () => {
+  C.resultado.innerHTML = "";
+  const usuarioId = Number(C.jugador.value);
+  try {
+    const r = await api("POST", "/compras", { usuarioId, videojuegoIds: carrito });
+    mostrarOk(`HTTP 201 · Compra registrada: ${r.compras.length} juego(s) por ${dinero(r.total)}. Saldo restante ${dinero(r.saldoRestante)}.`);
+    C.resultado.innerHTML = "<b>Compras creadas:</b><ul>" +
+      r.compras.map(c => `<li>#${c.id} ${esc(c.videojuego)} — ${dinero(c.monto)}</li>`).join("") + "</ul>";
+    carrito = [];
+  } catch (e) {
+    mostrarError(e);
+    C.resultado.innerHTML = `<span class="etiqueta roja">No se registró ninguna compra</span>
+      <p class="ayuda">La transacción se deshizo completa: el saldo y la biblioteca quedan como estaban.</p>`;
+  }
+  catalogoComprar = await api("GET", "/catalogo");
+  await cargarJugador();
+});
+
+document.getElementById("c-recargar").onclick = () => intentar(async () => {
+  const monto = document.getElementById("c-recarga").value;
+  const r = await api("POST", `/usuarios/${C.jugador.value}/recargas`, { monto: monto === "" ? null : Number(monto) });
+  mostrarOk(`Recarga aplicada. Saldo nuevo: ${dinero(r.saldo)}`);
+  document.getElementById("c-recarga").value = "";
+  await cargarJugador();
+});
+
+document.getElementById("c-compras").addEventListener("click", (e) => {
+  const id = e.target.dataset.reembolso;
+  if (!id) return;
+  intentar(async () => {
+    const r = await api("POST", `/compras/${id}/reembolso`, { usuarioId: Number(C.jugador.value) });
+    mostrarOk(`Compra #${r.id} reembolsada: se devolvieron ${dinero(r.monto)}. Saldo: ${dinero(r.saldoUsuario)}`);
+    catalogoComprar = await api("GET", "/catalogo");
+    await cargarJugador();
+  });
+});
+
+cargadores.comprar = cargarComprar;
+
+/* =====================================================================
+ * CATÁLOGO · búsqueda (subconsulta) y top vendidos (vista)
+ * ===================================================================== */
+
+const columnasCatalogo = [
+  { t: "Juego", v: j => j.titulo },
+  { t: "Estudio", v: j => j.desarrollador },
+  { t: "Géneros", v: j => j.generos },
+  { t: "Precio", v: j => precioHtml(j), html: true, num: true },
+  { t: "Nota", v: j => j.calificacion ?? "—", num: true },
+  { t: "Reseñas", v: j => j.numResenas, num: true },
+  { t: "Vendidos", v: j => j.copiasVendidas, num: true },
+];
+
+async function buscarCatalogo() {
+  const p = new URLSearchParams();
+  const texto = document.getElementById("b-texto").value.trim();
+  const genero = document.getElementById("b-genero").value;
+  const precio = document.getElementById("b-precio").value;
+  if (texto) p.set("texto", texto);
+  if (genero) p.set("generoId", genero);
+  if (precio) p.set("precioMax", precio);
+  tabla(document.getElementById("b-resultados"), columnasCatalogo,
+        await api("GET", "/catalogo/buscar?" + p), "Ningún juego cumple los filtros");
+}
+
+cargadores.catalogo = () => intentar(async () => {
+  const generos = await api("GET", "/generos");
+  const sel = document.getElementById("b-genero");
+  const actual = sel.value;
+  sel.innerHTML = '<option value="">Todos</option>' + generos.map(g => `<option value="${g.id}">${esc(g.nombre)}</option>`).join("");
+  sel.value = actual;
+  await buscarCatalogo();
+  tabla(document.getElementById("b-top"), [
+    { t: "#", v: t => t.posicion, num: true },
+    { t: "Juego", v: t => t.titulo },
+    { t: "Estudio", v: t => t.desarrollador },
+    { t: "Copias", v: t => t.copiasVendidas, num: true },
+    { t: "Ingresos", v: t => dinero(t.ingresos), num: true },
+  ], await api("GET", "/catalogo/top-vendidos?limite=10"));
+});
+document.getElementById("b-form").onsubmit = (e) => { e.preventDefault(); intentar(buscarCatalogo); };
+
+/* =====================================================================
+ * CRUD genérico (lista + formulario de crear/editar + eliminar)
+ *
+ * campos: {n: nombre JSON, t: etiqueta, tipo: text|number|date|datetime|
+ *          password|textarea|select|checks|lista, opciones: async () => [[valor, texto]],
+ *          soloCrear / soloEditar: el campo solo se envía en POST / PUT}
+ * Los campos no tienen validación HTML a propósito: las reglas las aplica la
+ * base de datos y su mensaje se muestra al usuario.
+ * ===================================================================== */
+
+const opcionesUsuarios = (rol) => async () =>
+  (await api("GET", "/usuarios" + (rol ? "?rol=" + rol : ""))).map(u => [u.id, `${u.id} · ${u.nombre}`]);
+const opcionesDesarrolladores = async () =>
+  (await api("GET", "/desarrolladores")).map(d => [d.id, `${d.id} · ${d.nombre}`]);
+const opcionesVideojuegos = async () =>
+  (await api("GET", "/videojuegos")).map(v => [v.id, `${v.id} · ${v.titulo}`]);
+const opcionesGeneros = async () =>
+  (await api("GET", "/generos")).map(g => [g.id, g.nombre]);
+const fijas = (...valores) => async () => valores.map(v => [v, v]);
+
+const ENTIDADES = {
+  videojuegos: {
+    titulo: "Videojuegos", singular: "videojuego", ruta: "/videojuegos",
+    nota: "Crear usa el procedimiento pr_publicar_videojuego (queda en estado pendiente). Cambiar el precio dispara el trigger AFTER RN-16 (botón Historial).",
+    columnas: [
+      { t: "#", v: v => v.id, num: true },
+      { t: "Título", v: v => v.titulo },
+      { t: "Desarrollador", v: v => v.desarrolladorId, num: true },
+      { t: "Precio", v: v => dinero(v.precio), num: true },
+      { t: "Lanzamiento", v: v => fecha(v.fechaLanzamiento) },
+      { t: "Estado", v: v => v.estado },
+    ],
+    campos: [
+      { n: "desarrolladorId", t: "Desarrollador", tipo: "select", opciones: opcionesDesarrolladores, numero: true },
+      { n: "titulo", t: "Título" },
+      { n: "descripcion", t: "Descripción", tipo: "textarea" },
+      { n: "precio", t: "Precio", tipo: "number" },
+      { n: "fechaLanzamiento", t: "Fecha de lanzamiento", tipo: "date" },
+      { n: "estado", t: "Estado", tipo: "select", opciones: fijas("pendiente", "publicado", "retirado"), soloEditar: true },
+      { n: "generoIds", t: "Géneros", tipo: "checks", opciones: opcionesGeneros, soloCrear: true },
+      { n: "imagenes", t: "URLs de imágenes (una por línea)", tipo: "lista", soloCrear: true },
+    ],
+    extra: (v) => `<button class="mini" data-historial="${v.id}">Historial</button>`,
+  },
+  usuarios: {
+    titulo: "Usuarios", singular: "usuario", ruta: "/usuarios",
+    nota: "El saldo cambia solo con recargas, compras y reembolsos. La contraseña se guarda con BCrypt.",
+    columnas: [
+      { t: "#", v: u => u.id, num: true },
+      { t: "Nombre", v: u => u.nombre },
+      { t: "Correo", v: u => u.correo },
+      { t: "Rol", v: u => u.rol },
+      { t: "Estado", v: u => u.estado },
+      { t: "Saldo", v: u => dinero(u.saldo), num: true },
+    ],
+    campos: [
+      { n: "nombre", t: "Nombre" },
+      { n: "correo", t: "Correo" },
+      { n: "contrasena", t: "Contraseña (al editar, vacía = no cambiar)", tipo: "password" },
+      { n: "rol", t: "Rol", tipo: "select", opciones: fijas("jugador", "desarrollador", "administrador") },
+      { n: "estado", t: "Estado", tipo: "select", opciones: fijas("activo", "suspendido") },
+    ],
+  },
+  desarrolladores: {
+    titulo: "Desarrolladores", singular: "desarrollador", ruta: "/desarrolladores",
+    nota: "Cada perfil pertenece a un usuario con rol desarrollador (1:1). No se puede borrar uno que tenga videojuegos.",
+    columnas: [
+      { t: "#", v: d => d.id, num: true },
+      { t: "Nombre", v: d => d.nombre },
+      { t: "Usuario", v: d => d.usuarioId, num: true },
+      { t: "País", v: d => d.pais },
+      { t: "Sitio web", v: d => d.sitioWeb ?? "—" },
+    ],
+    campos: [
+      { n: "usuarioId", t: "Usuario", tipo: "select", opciones: opcionesUsuarios("desarrollador"), numero: true },
+      { n: "nombre", t: "Nombre" },
+      { n: "pais", t: "País" },
+      { n: "sitioWeb", t: "Sitio web" },
+    ],
+  },
+  generos: {
+    titulo: "Géneros", singular: "género", ruta: "/generos",
+    columnas: [
+      { t: "#", v: g => g.id, num: true },
+      { t: "Nombre", v: g => g.nombre },
+      { t: "Descripción", v: g => g.descripcion ?? "" },
+    ],
+    campos: [
+      { n: "nombre", t: "Nombre" },
+      { n: "descripcion", t: "Descripción", tipo: "textarea" },
+    ],
+  },
+  resenas: {
+    titulo: "Reseñas", singular: "reseña", ruta: "/resenas",
+    nota: "Crear dispara el trigger BEFORE RN-15: solo se reseñan juegos de la biblioteca del autor.",
+    columnas: [
+      { t: "#", v: r => r.id, num: true },
+      { t: "Usuario", v: r => r.usuarioId, num: true },
+      { t: "Juego", v: r => r.videojuegoId, num: true },
+      { t: "Nota", v: r => r.calificacion, num: true },
+      { t: "Comentario", v: r => r.comentario ?? "" },
+      { t: "Fecha", v: r => fecha(r.fecha) },
+    ],
+    campos: [
+      { n: "usuarioId", t: "Jugador", tipo: "select", opciones: opcionesUsuarios("jugador"), soloCrear: true, numero: true },
+      { n: "videojuegoId", t: "Videojuego", tipo: "select", opciones: opcionesVideojuegos, soloCrear: true, numero: true },
+      { n: "calificacion", t: "Calificación (1 a 5)", tipo: "number" },
+      { n: "comentario", t: "Comentario", tipo: "textarea" },
+    ],
+  },
+  promociones: {
+    titulo: "Promociones", singular: "promoción", ruta: "/promociones",
+    nota: "Crear usa el procedimiento pr_crear_promocion (RF-14). El catálogo aplica la mejor promoción vigente.",
+    columnas: [
+      { t: "#", v: p => p.id, num: true },
+      { t: "Nombre", v: p => p.nombre },
+      { t: "Descuento", v: p => Number(p.descuento) + " %", num: true },
+      { t: "Inicio", v: p => fecha(p.fechaInicio) },
+      { t: "Fin", v: p => fecha(p.fechaFin) },
+      { t: "Juegos", v: p => p.videojuegoIds.join(", ") },
+    ],
+    campos: [
+      { n: "nombre", t: "Nombre" },
+      { n: "descuento", t: "Descuento %", tipo: "number" },
+      { n: "fechaInicio", t: "Inicio", tipo: "datetime" },
+      { n: "fechaFin", t: "Fin", tipo: "datetime" },
+      { n: "videojuegoIds", t: "Videojuegos", tipo: "checks", opciones: opcionesVideojuegos, soloCrear: true },
+    ],
+  },
+};
+
+/** Valor para un <input type="datetime-local"> a partir de un ISO con zona. */
+function aLocal(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function montarCrud(contenedor) {
+  const cfg = ENTIDADES[contenedor.dataset.entidad];
+  let editando = null;          // fila que se está editando (null = creando)
+
+  contenedor.innerHTML = `
+    <h1>${esc(cfg.titulo)}</h1>
+    ${cfg.nota ? `<p class="ayuda">${esc(cfg.nota)}</p>` : ""}
+    <button class="primario" data-nuevo>Nuevo ${esc(cfg.singular)}</button>
+    <form class="formulario" hidden>
+      <h2></h2>
+      <div class="campos"></div>
+      <div class="botones">
+        <button class="primario" type="submit">Guardar</button>
+        <button class="secundario" type="button" data-cancelar>Cancelar</button>
+      </div>
+    </form>
+    <table class="tabla"></table>`;
+  const form = contenedor.querySelector("form");
+  const tablaEl = contenedor.querySelector("table");
+
+  async function abrirFormulario(fila) {
+    editando = fila;
+    form.querySelector("h2").textContent = fila ? `Editar ${cfg.singular} #${fila.id}` : `Nuevo ${cfg.singular}`;
+    const visibles = cfg.campos.filter(c => fila ? !c.soloCrear : !c.soloEditar);
+    const htmlCampos = [];
+    for (const c of visibles) {
+      const valor = fila ? fila[c.n] : undefined;
+      const id = `f-${contenedor.dataset.entidad}-${c.n}`;
+      let control;
+      if (c.tipo === "select") {
+        const ops = await c.opciones();
+        control = `<select id="${id}" name="${c.n}"><option value="">—</option>` +
+          ops.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(valor) ? "selected" : ""}>${esc(t)}</option>`).join("") + "</select>";
+      } else if (c.tipo === "checks") {
+        const ops = await c.opciones();
+        control = `<div class="checks">` + ops.map(([v, t]) =>
+          `<label><input type="checkbox" name="${c.n}" value="${esc(v)}">${esc(t)}</label>`).join("") + "</div>";
+      } else if (c.tipo === "textarea" || c.tipo === "lista") {
+        control = `<textarea id="${id}" name="${c.n}">${esc(valor ?? "")}</textarea>`;
+      } else {
+        const tipo = { number: "number", date: "date", datetime: "datetime-local", password: "password" }[c.tipo] || "text";
+        const v = c.tipo === "datetime" ? aLocal(valor) : (c.tipo === "password" ? "" : (valor ?? ""));
+        control = `<input id="${id}" name="${c.n}" type="${tipo}" ${tipo === "number" ? 'step="any"' : ""} value="${esc(v)}">`;
+      }
+      htmlCampos.push(`<label>${esc(c.t)}${control}</label>`);
+    }
+    form.querySelector(".campos").innerHTML = htmlCampos.join("");
+    form.hidden = false;
+    form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  /** Arma el JSON con los campos visibles; vacío → null. */
+  function leerFormulario() {
+    const cuerpo = editando ? { ...editando } : {};
+    for (const c of cfg.campos.filter(c => editando ? !c.soloCrear : !c.soloEditar)) {
+      if (c.tipo === "checks") {
+        cuerpo[c.n] = [...form.querySelectorAll(`input[name="${c.n}"]:checked`)].map(i => Number(i.value));
+        continue;
+      }
+      const raw = form.elements[c.n].value;
+      if (c.tipo === "lista") {
+        const lineas = raw.split("\n").map(s => s.trim()).filter(Boolean);
+        cuerpo[c.n] = lineas.length ? lineas : null;
+      } else if (raw === "") {
+        cuerpo[c.n] = null;
+      } else if (c.tipo === "number" || c.numero) {
+        cuerpo[c.n] = Number(raw);
+      } else if (c.tipo === "datetime") {
+        cuerpo[c.n] = new Date(raw).toISOString();
+      } else {
+        cuerpo[c.n] = raw;
+      }
+    }
+    return cuerpo;
+  }
+
+  async function recargar() {
+    const filas = await api("GET", cfg.ruta);
+    tabla(tablaEl, [...cfg.columnas, {
+      t: "", html: true, clase: "acciones",
+      v: f => `<button class="mini" data-editar="${f.id}">Editar</button>
+               <button class="mini peligro" data-eliminar="${f.id}">Eliminar</button>
+               ${cfg.extra ? cfg.extra(f) : ""}`,
+    }], filas);
+    tablaEl._filas = filas;
+  }
+
+  contenedor.querySelector("[data-nuevo]").onclick = () => intentar(() => abrirFormulario(null));
+  form.querySelector("[data-cancelar]").onclick = () => { form.hidden = true; };
+
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    intentar(async () => {
+      const cuerpo = leerFormulario();
+      const r = editando
+        ? await api("PUT", `${cfg.ruta}/${editando.id}`, cuerpo)
+        : await api("POST", cfg.ruta, cuerpo);
+      mostrarOk(`HTTP ${editando ? 200 : 201} · ${cfg.singular} #${r.id} ${editando ? "actualizado" : "creado"}`);
+      form.hidden = true;
+      await recargar();
+    });
+  };
+
+  tablaEl.addEventListener("click", (e) => {
+    const { editar, eliminar, historial } = e.target.dataset;
+    if (editar) {
+      intentar(async () => abrirFormulario(await api("GET", `${cfg.ruta}/${editar}`)));
+    } else if (eliminar) {
+      intentar(async () => {
+        await api("DELETE", `${cfg.ruta}/${eliminar}`);
+        mostrarOk(`HTTP 204 · ${cfg.singular} #${eliminar} eliminado`);
+        await recargar();
+      });
+    } else if (historial) {
+      intentar(() => verHistorial(historial));
+    }
+  });
+
+  return recargar;
+}
+
+async function verHistorial(id) {
+  const el = document.getElementById("v-historial");
+  const filas = await api("GET", `/videojuegos/${id}/historial-precios`);
+  el.innerHTML = `<h2>Historial de precios del videojuego #${esc(id)} (trigger RN-16)</h2><table class="tabla"></table>`;
+  tabla(el.querySelector("table"), [
+    { t: "Fecha", v: h => fecha(h.fechaCambio) },
+    { t: "Antes", v: h => dinero(h.precioAnterior), num: true },
+    { t: "Después", v: h => dinero(h.precioNuevo), num: true },
+  ], filas, "El precio no ha cambiado");
+  el.scrollIntoView({ behavior: "smooth" });
+}
+
+document.querySelectorAll(".crud").forEach(c => {
+  const recargar = montarCrud(c);
+  cargadores[c.dataset.entidad] = () => intentar(recargar);
+});
+
+/* =====================================================================
+ * REPORTES
+ * ===================================================================== */
+
+const hoy = new Date();
+document.getElementById("r-desde").value = `${hoy.getFullYear()}-01-01`;
+document.getElementById("r-hasta").value = hoy.toISOString().slice(0, 10);
+
+cargadores.reportes = () => intentar(async () => {
+  const sel = document.getElementById("r-dev");
+  if (!sel.options.length) {
+    sel.innerHTML = (await opcionesDesarrolladores()).map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+  }
+  tabla(document.getElementById("r-top"), [
+    { t: "Jugador", v: j => j.nombre },
+    { t: "Compras", v: j => j.compras, num: true },
+    { t: "Total gastado", v: j => dinero(j.totalGastado), num: true },
+    { t: "Promedio general", v: j => dinero(j.promedioGeneral), num: true },
+  ], await api("GET", "/usuarios/top-compradores"));
+});
+
+document.getElementById("r-form").onsubmit = (e) => {
+  e.preventDefault();
+  intentar(async () => {
+    const dev = document.getElementById("r-dev").value;
+    const p = new URLSearchParams({ desde: document.getElementById("r-desde").value, hasta: document.getElementById("r-hasta").value });
+    tabla(document.getElementById("r-ventas"), [
+      { t: "Juego", v: r => r.titulo },
+      { t: "Vendidas", v: r => r.copiasVendidas, num: true },
+      { t: "Reembolsadas", v: r => r.copiasReembolsadas, num: true },
+      { t: "Ingresos", v: r => dinero(r.ingresos), num: true },
+    ], await api("GET", `/desarrolladores/${dev}/reporte-ventas?${p}`), "Sin juegos");
+  });
+};
+
+/* Al abrir: pestaña Comprar */
+cargarComprar();
