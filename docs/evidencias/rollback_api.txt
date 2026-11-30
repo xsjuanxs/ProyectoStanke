@@ -1,0 +1,69 @@
+=== 1. Estado ANTES (pgAdmin / psql)
+ id |        nombre        | saldo  
+----+----------------------+--------
+  9 | Luis Fernando Torres | 120.00
+
+ compras_de_luis | ultima_compra 
+-----------------+---------------
+               4 |            30
+
+ usuario_id | videojuego_id 
+------------+---------------
+
+ usuario_id | videojuego_id 
+------------+---------------
+          9 |             8
+
+=== 2. Petición desde la interfaz: comprar [8, 5, 2] en una transacción
+$ curl -X POST /compras -d '{"usuarioId":9,"videojuegoIds":[8,5,2]}'
+{"error":"El usuario 9 ya tiene \"Neon Cyberpunk Runner\" en su biblioteca"}
+HTTP 400
+
+=== 3. Estado DESPUÉS: idéntico (saldo, compras, biblioteca y lista de deseos)
+ id |        nombre        | saldo  
+----+----------------------+--------
+  9 | Luis Fernando Torres | 120.00
+
+ compras_de_luis | ultima_compra 
+-----------------+---------------
+               4 |            30
+
+ usuario_id | videojuego_id 
+------------+---------------
+
+ usuario_id | videojuego_id 
+------------+---------------
+          9 |             8
+
+=== 4. Prueba de que SÍ llegó a mitad de camino: el mismo CALL en psql muestra
+===    los NOTICE de las dos compras que se registraron antes del error
+NOTICE:  Compra 33 registrada: "Turbo Drift Legends" por 22.49 (descuento 25.00 %); saldo restante 97.51
+NOTICE:  Compra 34 registrada: "Echoes of the Deep" por 24.99 (descuento 0 %); saldo restante 72.52
+ERROR:  El usuario 9 ya tiene "Neon Cyberpunk Runner" en su biblioteca
+CONTEXTO:  función PL/pgSQL pr_comprar_videojuego(bigint,bigint,bigint) en la línea 46 en RAISE
+sentencia SQL: «CALL pr_comprar_videojuego(p_usuario_id, v_juego, v_compra)»
+función PL/pgSQL pr_comprar_videojuegos(bigint,bigint[],bigint[]) en la línea 21 en CALL
+
+=== 5. La compra correcta [8, 5] funciona. Los id saltan porque las
+===    secuencias IDENTITY no se devuelven en un ROLLBACK: las compras de los
+===    intentos fallidos llegaron a insertarse y luego se deshicieron.
+$ curl -X POST /compras -d '{"usuarioId":9,"videojuegoIds":[8,5]}'
+{"compras":[{"id":35,"usuarioId":9,"usuario":"Luis Fernando Torres","videojuegoId":8,"videojuego":"Turbo Drift Legends","fecha":"2026-11-30T18:57:11.972957Z","monto":22.49,"estado":"completada","reembolsable":true},{"id":36,"usuarioId":9,"usuario":"Luis Fernando Torres","videojuegoId":5,"videojuego":"Echoes of the Deep","fecha":"2026-11-30T18:57:11.972957Z","monto":24.99,"estado":"completada","reembolsable":true}],"total":47.48,"saldoRestante":72.52}
+HTTP 201
+
+ id |        nombre        | saldo 
+----+----------------------+-------
+  9 | Luis Fernando Torres | 72.52
+
+ compras_de_luis | ultima_compra 
+-----------------+---------------
+               6 |            36
+
+ usuario_id | videojuego_id 
+------------+---------------
+          9 |             5
+          9 |             8
+
+ usuario_id | videojuego_id 
+------------+---------------
+

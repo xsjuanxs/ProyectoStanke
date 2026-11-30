@@ -1,0 +1,18 @@
+=== Antes
+ id |        nombre         | saldo 
+----+-----------------------+-------
+ 15 | Sebastián Vargas León | 75.00
+
+=== Dos POST /compras simultáneos {"usuarioId":15,"videojuegoIds":[9]}
+Petición A -> {"compras":[{"id":37,"usuarioId":15,"usuario":"Sebastián Vargas León","videojuegoId":9,"videojuego":"Sombras de Cartagena","fecha":"2026-11-30T18:57:12.243483Z","monto":26.24,"estado":"completada","reembolsable":true}],"total":26.24,"saldoRestante":48.76} HTTP 201
+Petición B -> {"error":"El usuario 15 ya tiene \"Sombras de Cartagena\" en su biblioteca"} HTTP 400
+
+=== Después: una sola compra y un solo descuento
+ id |        nombre         | saldo 
+----+-----------------------+-------
+ 15 | Sebastián Vargas León | 48.76
+
+ id | usuario_id | videojuego_id | monto |   estado   
+----+------------+---------------+-------+------------
+ 37 |         15 |             9 | 26.24 | completada
+

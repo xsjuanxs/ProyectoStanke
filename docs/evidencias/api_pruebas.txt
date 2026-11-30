@@ -1,0 +1,112 @@
+######## R2 · CRUD y códigos HTTP
+$ curl -X GET /generos/3 
+{"id":3,"nombre":"Estrategia","descripcion":"Juegos que exigen planificación táctica, militar o de gestión de recursos."}
+HTTP 200
+
+$ curl -X GET /generos/999 
+{"error":"El género 999 no existe"}
+HTTP 404
+
+$ curl -X POST /generos -d '{"nombre":"Plataformas","descripcion":"Saltos y precision"}'
+{"id":9,"nombre":"Plataformas","descripcion":"Saltos y precision"}
+HTTP 201
+
+$ curl -X POST /generos -d '{"nombre":"Plataformas"}'
+{"error":"llave duplicada viola restricción de unicidad «uq_genero_nombre». Ya existe la llave (nombre)=(Plataformas)."}
+HTTP 409
+
+$ curl -X PUT /generos/9 -d '{"nombre":"Plataformas 2D","descripcion":"Saltos y precision"}'
+{"id":9,"nombre":"Plataformas 2D","descripcion":"Saltos y precision"}
+HTTP 200
+
+$ curl -X PUT /generos/999 -d '{"nombre":"X"}'
+{"error":"El género 999 no existe"}
+HTTP 404
+
+$ curl -X DELETE /generos/9 
+
+HTTP 204
+
+$ curl -X DELETE /generos/9 
+{"error":"El género 9 no existe"}
+HTTP 404
+
+$ curl -X DELETE /generos/1 
+{"error":"update or delete on table \"genero\" violates RESTRICT setting of foreign key constraint \"fk_videojuego_genero_genero\" on table \"videojuego_genero\". Key (id)=(1) is referenced from table \"videojuego_genero\"."}
+HTTP 409
+
+$ curl -X POST /usuarios -d '{"nombre":"Prueba","correo":"carlos.perez@gmail.com","contrasena":"clave123","rol":"jugador"}'
+{"error":"llave duplicada viola restricción de unicidad «uq_usuario_correo». Ya existe la llave (correo)=(carlos.perez@gmail.com)."}
+HTTP 409
+
+$ curl -X POST /usuarios -d '{"nombre":"Prueba","correo":"prueba@stanke.co","contrasena":"clave123","rol":"pirata"}'
+{"error":"el nuevo registro para la relación «usuario» viola la restricción «check» «ck_usuario_rol». La fila que falla contiene (17, Prueba, prueba@stanke.co, $2a$12$YzC79LY3U26AGC5BSDmSjOVUmOaXsjkuMOrDmdBIeE65o/uTBLqZu, pirata, activo, 2026-11-30 13:57:13.376356-05, 0.00)."}
+HTTP 409
+
+######## R3 · Procedimientos llamados desde la API (RAISE EXCEPTION -> 400)
+$ curl -X POST /videojuegos -d '{"desarrolladorId":5,"titulo":"Selva Neon","descripcion":"Plataformas en la selva","precio":19.99,"fechaLanzamiento":"2026-12-15","generoIds":[1,6],"imagenes":["https://img.stanke.co/selva/1.png"]}'
+{"id":12,"desarrolladorId":5,"titulo":"Selva Neon","descripcion":"Plataformas en la selva","precio":19.99,"fechaLanzamiento":"2026-12-15","estado":"pendiente"}
+HTTP 201
+
+$ curl -X POST /videojuegos -d '{"desarrolladorId":5,"titulo":"Otro juego","precio":9.99,"generoIds":[99]}'
+{"error":"El género 99 no existe"}
+HTTP 400
+
+$ curl -X POST /promociones -d '{"nombre":"Navidad","descuento":95,"fechaInicio":"2026-12-01T00:00:00-05:00","fechaFin":"2026-12-31T00:00:00-05:00","videojuegoIds":[1]}'
+{"error":"El descuento debe estar entre 1 % y 90 %: se recibió 95"}
+HTTP 400
+
+$ curl -X POST /usuarios/9/recargas -d '{"monto":-5}'
+{"error":"El monto de la recarga debe ser mayor que 0 y máximo 1000: se recibió -5"}
+HTTP 400
+
+$ curl -X POST /compras/1/reembolso -d '{"usuarioId":7}'
+{"error":"La compra 1 se hizo el 2025-12-02 y ya pasaron más de 14 días: no se puede reembolsar"}
+HTTP 400
+
+$ curl -X GET /desarrolladores/1/reporte-ventas?desde=2026-12-31&hasta=2026-01-01 
+{"error":"Periodo inválido: la fecha final (2026-01-01) es anterior a la inicial (2026-12-31)"}
+HTTP 400
+
+######## R4 · Triggers disparados por la API
+--- BEFORE (RN-15): reseñar un juego que no está en la biblioteca
+$ curl -X POST /resenas -d '{"usuarioId":13,"videojuegoId":1,"calificacion":5,"comentario":"Sin haberlo comprado"}'
+{"error":"El usuario 13 no puede reseñar el videojuego 1 porque no está en su biblioteca"}
+HTTP 409
+
+--- AFTER (RN-16): cambiar el precio inserta en historial_precio
+$ curl -X GET /videojuegos/2/historial-precios 
+[{"id":3,"precioAnterior":24.99,"precioNuevo":19.99,"fechaCambio":"2025-11-15T13:00:00Z"}]
+HTTP 200
+
+$ curl -X PUT /videojuegos/2 -d '{"desarrolladorId":2,"titulo":"Neon Cyberpunk Runner","descripcion":"Carreras y parkour","precio":14.99,"fechaLanzamiento":"2025-01-15","estado":"publicado"}'
+{"id":2,"desarrolladorId":2,"titulo":"Neon Cyberpunk Runner","descripcion":"Carreras y parkour","precio":14.99,"fechaLanzamiento":"2025-01-15","estado":"publicado"}
+HTTP 200
+
+$ curl -X GET /videojuegos/2/historial-precios 
+[{"id":7,"precioAnterior":19.99,"precioNuevo":14.99,"fechaCambio":"2026-11-30T18:57:14.592079Z"},{"id":3,"precioAnterior":24.99,"precioNuevo":19.99,"fechaCambio":"2025-11-15T13:00:00Z"}]
+HTTP 200
+
+--- AFTER (RN-14): la compra agrega el juego a la biblioteca (ver rollback_api.txt)
+######## R5 · Subconsultas
+$ curl -X GET /catalogo/buscar?generoId=1&precioMax=30 
+[{"id":2,"titulo":"Neon Cyberpunk Runner","descripcion":"Carreras y parkour","desarrolladorId":2,"desarrollador":"CyberShark Games","estado":"publicado","fechaLanzamiento":"2025-01-15","generos":"Acción, Carreras","precio":14.99,"descuento":0,"precioVigente":14.99,"calificacion":4.00,"numResenas":2,"copiasVendidas":3},{"id":9,"titulo":"Sombras de Cartagena","descripcion":"Aventura de acción y sigilo en la Cartagena colonial, entre piratas y contrabandistas.","desarrolladorId":5,"desarrollador":"Nebula Soft","estado":"publicado","fechaLanzamiento":"2026-08-28","generos":"Acción, Aventura","precio":34.99,"descuento":25.00,"precioVigente":26.24,"calificacion":null,"numResenas":0,"copiasVendidas":1}]
+HTTP 200
+
+$ curl -X GET /usuarios/9/recomendaciones 
+[{"id":7,"titulo":"Granja del Valle Andino","descripcion":"Simulador de granja en las montañas andinas: cultivos, ganado y mercados de pueblo.","desarrolladorId":3,"desarrollador":"IndieForge Entertainment","estado":"publicado","fechaLanzamiento":"2025-10-01","generos":"Indie, Simulación","precio":12.99,"descuento":0,"precioVigente":12.99,"calificacion":4.50,"numResenas":2,"copiasVendidas":3},{"id":1,"titulo":"Chronos Odyssey","descripcion":"RPG de acción ambientado en un mundo que se desmorona por anomalías temporales.","desarrolladorId":1,"desarrollador":"PixelArt Studios","estado":"publicado","fechaLanzamiento":"2024-05-12","generos":"Aventura, RPG","precio":39.99,"descuento":50.00,"precioVigente":20.00,"calificacion":4.25,"numResenas":4,"copiasVendidas":6},{"id":9,"titulo":"Sombras de Cartagena","descripcion":"Aventura de acción y sigilo en la Cartagena colonial, entre piratas y contrabandistas.","desarrolladorId":5,"desarrollador":"Nebula Soft","estado":"publicado","fechaLanzamiento":"2026-08-28","generos":"Acción, Aventura","precio":34.99,"descuento":25.00,"precioVigente":26.24,"calificacion":null,"numResenas":0,"copiasVendidas":1}]
+HTTP 200
+
+$ curl -X GET /usuarios/top-compradores 
+[{"usuarioId":9,"nombre":"Luis Fernando Torres","compras":6,"totalGastado":134.69,"promedioGeneral":80.99},{"usuarioId":7,"nombre":"Carlos Pérez Rojas","compras":5,"totalGastado":128.96,"promedioGeneral":80.99},{"usuarioId":13,"nombre":"Mateo Salazar Quintero","compras":3,"totalGastado":94.97,"promedioGeneral":80.99},{"usuarioId":8,"nombre":"Ana María Gómez","compras":3,"totalGastado":84.97,"promedioGeneral":80.99}]
+HTTP 200
+
+######## R6 · Vistas
+$ curl -X GET /catalogo/top-vendidos?limite=5 
+[{"posicion":1,"videojuegoId":1,"titulo":"Chronos Odyssey","desarrollador":"PixelArt Studios","copiasVendidas":6,"ingresos":231.94},{"posicion":2,"videojuegoId":5,"titulo":"Echoes of the Deep","desarrollador":"Nebula Soft","copiasVendidas":5,"ingresos":97.45},{"posicion":3,"videojuegoId":4,"titulo":"Galactic Wars Online","desarrollador":"Apex Interactive","copiasVendidas":3,"ingresos":149.97},{"posicion":4,"videojuegoId":8,"titulo":"Turbo Drift Legends","desarrollador":"CyberShark Games","copiasVendidas":3,"ingresos":82.47},{"posicion":5,"videojuegoId":2,"titulo":"Neon Cyberpunk Runner","desarrollador":"CyberShark Games","copiasVendidas":3,"ingresos":43.97}]
+HTTP 200
+
+$ curl -X GET /usuarios/9/biblioteca 
+[{"usuarioId":9,"videojuegoId":5,"titulo":"Echoes of the Deep","desarrollador":"Nebula Soft","fechaAdquisicion":"2026-11-30T18:57:11.972957Z","miCalificacion":null},{"usuarioId":9,"videojuegoId":4,"titulo":"Galactic Wars Online","desarrollador":"Apex Interactive","fechaAdquisicion":"2025-12-15T02:40:00Z","miCalificacion":3},{"usuarioId":9,"videojuegoId":2,"titulo":"Neon Cyberpunk Runner","desarrollador":"CyberShark Games","fechaAdquisicion":"2026-06-26T00:30:00Z","miCalificacion":null},{"usuarioId":9,"videojuegoId":6,"titulo":"Pixel Dungeon Tactics","desarrollador":"PixelArt Studios","fechaAdquisicion":"2026-02-21T01:10:00Z","miCalificacion":5},{"usuarioId":9,"videojuegoId":3,"titulo":"The Last Alchemist","desarrollador":"IndieForge Entertainment","fechaAdquisicion":"2026-11-01T23:00:00Z","miCalificacion":null},{"usuarioId":9,"videojuegoId":8,"titulo":"Turbo Drift Legends","desarrollador":"CyberShark Games","fechaAdquisicion":"2026-11-30T18:57:11.972957Z","miCalificacion":null}]
+HTTP 200
+

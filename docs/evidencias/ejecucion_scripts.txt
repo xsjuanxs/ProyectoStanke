@@ -1,0 +1,6 @@
+PostgreSQL 18.1 on x86_64-windows, compiled by msvc-19.44.35219, 64-bit
+sql/01_create.sql -> código de salida 0
+sql/02_datos.sql -> código de salida 0
+sql/03_procedimientos_triggers.sql -> código de salida 0
+sql/04_vistas_subconsultas.sql -> código de salida 0
+sql/05_indices.sql -> código de salida 0
