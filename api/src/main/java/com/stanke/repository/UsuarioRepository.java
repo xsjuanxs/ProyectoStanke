@@ -77,7 +77,7 @@ public class UsuarioRepository {
         return jdbc.update("DELETE FROM usuario WHERE id = ?", id) > 0;
     }
 
-    // ── Procedimiento: recarga de saldo (RF-08) ────────────────────────
+    // ── Procedimiento: recarga de saldo ───────────────────────────────
 
     /** CALL pr_recargar_saldo: devuelve el saldo nuevo en el parámetro INOUT. */
     public BigDecimal recargar(long id, BigDecimal monto) {
