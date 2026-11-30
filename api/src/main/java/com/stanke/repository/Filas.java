@@ -21,8 +21,23 @@ final class Filas {
 
     static Map<String, Object> camel(Map<String, Object> fila) {
         Map<String, Object> r = new LinkedHashMap<>();
-        fila.forEach((k, v) -> r.put(aCamel(k), v));
+        fila.forEach((k, v) -> r.put(aCamel(k), fecha(v)));
         return r;
+    }
+
+    /**
+     * El driver devuelve DATE como java.sql.Date y TIMESTAMPTZ como
+     * java.sql.Timestamp; se pasan a LocalDate ("2026-12-15") y a
+     * OffsetDateTime en UTC para que el JSON no corra la fecha un día.
+     */
+    private static Object fecha(Object v) {
+        if (v instanceof java.sql.Date d) {
+            return d.toLocalDate();
+        }
+        if (v instanceof java.sql.Timestamp t) {
+            return t.toInstant().atOffset(java.time.ZoneOffset.UTC);
+        }
+        return v;
     }
 
     private static String aCamel(String columna) {
