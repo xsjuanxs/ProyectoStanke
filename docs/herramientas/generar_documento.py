@@ -178,7 +178,7 @@ def build():
 
     # ---------------- 1.1 ----------------
     heading(doc, "1.1 Descripción del sistema", 1)
-    para(doc, "**Problema.** Los estudios independientes de videojuegos necesitan un canal para vender sus "
+    para(doc, "**Problema.** Los estudios de videojuegos necesitan un canal para vender sus "
               "juegos digitales sin intermediarios costosos, y los jugadores necesitan un lugar confiable donde "
               "comprar con un saldo prepagado, conservar lo que compran y opinar sobre ello. En una venta digital "
               "no hay inventario que agotar: el riesgo está en el dinero. Un cobro sin entrega, una entrega sin "
@@ -200,6 +200,9 @@ def build():
               "JdbcTemplate (`api/`) expone 47 endpoints y sirve una interfaz web (HTML + JavaScript) que solo "
               "habla con la API. Los errores de la base llegan al usuario con su mensaje: "
               "`RAISE EXCEPTION` → HTTP 400, restricciones y triggers → HTTP 409, id inexistente → HTTP 404.")
+    para(doc, "**Datos de prueba.** El catálogo usa 11 juegos reales de Steam (ELDEN RING, Portal 2, Stellaris, "
+              "Resident Evil 2, entre otros) de 5 estudios (FromSoftware, Valve, Klei, Paradox y Capcom), con sus "
+              "portadas oficiales guardadas como URL en `imagen_videojuego`. Precios, compras y reseñas son de prueba.")
 
     # ---------------- 1.2 ----------------
     heading(doc, "1.2 Casos de uso", 1)
@@ -280,7 +283,7 @@ def build():
         "no se forman ciclos de espera (deadlocks).",
     ])
     para(doc, "Prueba real por la API: dos `POST /compras` simultáneos del mismo juego para Sebastián (15). "
-              "Uno responde 201 y el otro 400; queda una sola compra y un solo descuento (75.00 − 26.24 = 48.76):", after=3)
+              "Uno responde 201 y el otro 400; queda una sola compra y un solo descuento (75.00 − 34.99 = 40.01):", after=3)
     code(doc, evidencia("concurrencia_api.txt"))
 
     heading(doc, "Evidencia del rollback: falla a mitad de camino", 3)
@@ -297,7 +300,7 @@ def build():
               "llegaron a insertarse y luego se deshicieron.", after=3)
     code(doc, bloque(rb, "=== 4.", "=== 5."))
     para(doc, "En la interfaz, el error aparece en rojo tal como lo devuelve la API: "
-              "«HTTP 400 · El usuario 9 ya tiene \"Neon Cyberpunk Runner\" en su biblioteca», junto con el aviso "
+              "«HTTP 400 · El usuario 9 ya tiene \"Portal 2\" en su biblioteca», junto con el aviso "
               "«No se registró ninguna compra».")
 
     # ---------------- Anexo ----------------

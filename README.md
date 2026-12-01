@@ -99,11 +99,12 @@ la interfaz web. También se puede ejecutar `StankeApplication.main` desde VS Co
 ### Demo del caso de uso principal (sustentación)
 
 1. Pestaña **Comprar** → jugador *9 · Luis Fernando Torres* (saldo 120.00).
-2. **Falla a mitad de camino**: marcar en este orden *Turbo Drift Legends*, *Echoes of the Deep* y
-   *Neon Cyberpunk Runner* (que ya tiene) → *Comprar* →
-   `HTTP 400 · El usuario 9 ya tiene "Neon Cyberpunk Runner" en su biblioteca`.
+2. **Falla a mitad de camino**: agregar al carrito, en este orden, *Half-Life 2*, *Resident Evil 2* y
+   *Portal 2* (que ya tiene) → *Comprar* →
+   `HTTP 400 · El usuario 9 ya tiene "Portal 2" en su biblioteca`.
    En pgAdmin, `SELECT saldo FROM usuario WHERE id = 9;` sigue en 120.00 y no hay compras nuevas.
-3. **Éxito**: desmarcar *Neon Cyberpunk Runner* → *Comprar* → `HTTP 201`, saldo 72.52.
+3. **Éxito**: quitar *Portal 2* del carrito → *Comprar* → `HTTP 201`. Sin promociones vigentes el total
+   es 54.98 y el saldo queda en 65.02 (el descuento depende de la fecha: `now()` dentro de la promoción).
 4. Otros errores para mostrar: carrito que supera el saldo (jugador 10), reseñar un juego que no se posee
    (pestaña Reseñas → 409), cambiar un precio y ver el **Historial** (trigger RN-16).
 

@@ -53,9 +53,9 @@ for i in $(seq 1 60); do curl -s -o /dev/null "$API/generos" && break; sleep 1; 
 # ---------------------------------------------------------------------
 # 2. Sección 1.4 · rollback de una compra que falla a mitad de camino
 #    Carrito de Luis (9): [8, 5, 2]
-#      8 Turbo Drift Legends  → se compra (y sale de su lista de deseos)
-#      5 Echoes of the Deep   → se compra
-#      2 Neon Cyberpunk Runner→ YA lo tiene → RAISE EXCEPTION → se deshace todo
+#      8 Half-Life 2      → se compra (y sale de su lista de deseos)
+#      5 Resident Evil 2  → se compra
+#      2 Portal 2         → YA lo tiene → RAISE EXCEPTION → se deshace todo
 # ---------------------------------------------------------------------
 ANTES="SELECT id, nombre, saldo FROM usuario WHERE id = 9;
 SELECT count(*) AS compras_de_luis, max(id) AS ultima_compra FROM compra WHERE usuario_id = 9;
@@ -128,7 +128,7 @@ SELECT usuario_id, videojuego_id FROM lista_deseos WHERE usuario_id = 9 ORDER BY
   pedir POST /resenas '{"usuarioId":13,"videojuegoId":1,"calificacion":5,"comentario":"Sin haberlo comprado"}'
   echo "--- AFTER (RN-16): cambiar el precio inserta en historial_precio"
   pedir GET /videojuegos/2/historial-precios
-  pedir PUT /videojuegos/2 '{"desarrolladorId":2,"titulo":"Neon Cyberpunk Runner","descripcion":"Carreras y parkour","precio":14.99,"fechaLanzamiento":"2025-01-15","estado":"publicado"}'
+  pedir PUT /videojuegos/2 '{"desarrolladorId":2,"titulo":"Portal 2","descripcion":"Puzles con una pistola de portales y modo cooperativo","precio":14.99,"fechaLanzamiento":"2011-04-18","estado":"publicado"}'
   pedir GET /videojuegos/2/historial-precios
   echo "--- AFTER (RN-14): la compra agrega el juego a la biblioteca (ver rollback_api.txt)"
 
