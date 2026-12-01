@@ -171,11 +171,90 @@ function animarSaldo(el, valor) {
  * ------------------------------------------------------------------- */
 
 const cargadores = {};          // pestaña → función que la recarga al abrirla
-document.querySelectorAll("#pestanas button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#pestanas button").forEach(x => x.classList.toggle("activa", x === b));
-  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("activa", t.id === "tab-" + b.dataset.tab));
-  if (cargadores[b.dataset.tab]) cargadores[b.dataset.tab]();
+
+function abrirPestana(tab) {
+  document.querySelectorAll("#pestanas button").forEach(x => x.classList.toggle("activa", x.dataset.tab === tab));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("activa", t.id === "tab-" + tab));
+  if (cargadores[tab]) cargadores[tab]();
+}
+document.querySelectorAll("#pestanas button").forEach(b => {
+  b.dataset.texto = b.textContent;          // nombre por defecto (algunos roles lo cambian)
+  b.onclick = () => abrirPestana(b.dataset.tab);
 });
+
+/* =====================================================================
+ * SESIÓN · login y vistas por rol
+ *
+ * POST /auth/login devuelve {id, nombre, correo, rol, saldo, desarrolladorId}.
+ * La sesión se guarda en sessionStorage (se pierde al cerrar la pestaña).
+ * Cada rol ve sus propias pestañas:
+ *   jugador        → tienda (caso de uso principal), catálogo y sus reseñas
+ *   desarrollador  → sus videojuegos, sus ventas y el catálogo
+ *   administrador  → todos los CRUD, promociones y reportes
+ * ===================================================================== */
+
+let sesion = JSON.parse(sessionStorage.getItem("stanke.sesion") || "null");
+
+const PESTANAS = {
+  jugador:       ["comprar", "biblioteca", "resenas", "catalogo"],
+  desarrollador: ["videojuegos", "reportes", "catalogo"],
+  administrador: ["videojuegos", "usuarios", "desarrolladores", "generos", "resenas", "promociones", "reportes", "catalogo"],
+};
+
+const NOMBRES_PESTANA = {
+  jugador:       { comprar: "Tienda", biblioteca: "Mi biblioteca", resenas: "Mis reseñas" },
+  desarrollador: { videojuegos: "Mis videojuegos", reportes: "Mis ventas" },
+};
+
+function entrar() {
+  document.body.classList.remove("sin-sesion");
+  document.getElementById("sesion-nombre").textContent = sesion.nombre;
+  const rol = document.getElementById("sesion-rol");
+  rol.textContent = sesion.rol;
+  rol.className = "etiqueta " + (sesion.rol === "administrador" ? "roja" : sesion.rol === "jugador" ? "verde" : "");
+
+  const visibles = PESTANAS[sesion.rol] || [];
+  document.querySelectorAll("#pestanas button").forEach(b => {
+    b.hidden = !visibles.includes(b.dataset.tab);
+    b.textContent = (NOMBRES_PESTANA[sesion.rol] || {})[b.dataset.tab] || b.dataset.texto;
+  });
+  const nav = document.getElementById("pestanas");   // las ordena como en PESTANAS
+  visibles.forEach(tab => nav.appendChild(nav.querySelector(`[data-tab="${tab}"]`)));
+  document.getElementById("r-admin").hidden = sesion.rol !== "administrador";
+  montarCruds();
+  abrirPestana(visibles[0]);
+}
+
+const loginError = document.getElementById("login-error");
+
+document.getElementById("login-form").onsubmit = async (e) => {
+  e.preventDefault();
+  loginError.hidden = true;
+  try {
+    sesion = await api("POST", "/auth/login", {
+      correo: document.getElementById("login-correo").value,
+      contrasena: document.getElementById("login-clave").value,
+    });
+    sessionStorage.setItem("stanke.sesion", JSON.stringify(sesion));
+    entrar();
+  } catch (err) {
+    // El mensaje de la API tal cual: 401 credenciales, 403 cuenta suspendida
+    loginError.textContent = (err.status ? "HTTP " + err.status + " · " : "") + err.mensaje;
+    loginError.hidden = false;
+  }
+};
+
+/* Botones de cuentas de prueba: llenan el formulario */
+document.querySelectorAll("[data-correo]").forEach(b => b.onclick = () => {
+  document.getElementById("login-correo").value = b.dataset.correo;
+  document.getElementById("login-clave").value = "stanke123";
+  loginError.hidden = true;
+});
+
+document.getElementById("sesion-salir").onclick = () => {
+  sessionStorage.removeItem("stanke.sesion");
+  location.reload();                       // deja la interfaz limpia para el siguiente usuario
+};
 
 /* =====================================================================
  * COMPRAR · caso de uso principal
@@ -193,27 +272,18 @@ let catalogoComprar = [];       // filas de GET /catalogo
 let carrito = [];               // ids en el orden en que se agregaron
 let bibliotecaIds = new Set();
 
-async function cargarJugadores() {
-  const jugadores = await api("GET", "/usuarios?rol=jugador");
-  const actual = C.jugador.value;
-  C.jugador.innerHTML = jugadores.map(u =>
-    `<option value="${u.id}">${esc(u.id + " · " + u.nombre)}${u.estado !== "activo" ? " (suspendido)" : ""}</option>`).join("");
-  if (actual) C.jugador.value = actual;
-}
-
 async function cargarComprar() {
   await intentar(async () => {
-    if (!C.jugador.options.length) await cargarJugadores();
     await cargarImagenes();
     catalogoComprar = await api("GET", "/catalogo");
     await cargarJugador();
   });
 }
 
-/** Saldo, compras, biblioteca, deseos y recomendaciones del jugador elegido. */
+/** Saldo, compras, biblioteca, deseos y recomendaciones del jugador que inició sesión. */
 async function cargarJugador() {
-  const id = C.jugador.value;
-  if (!id) return;
+  const id = sesion.id;
+  C.jugador.textContent = sesion.nombre;
   const [usuario, compras, biblioteca, deseos, recomendaciones] = await Promise.all([
     api("GET", `/usuarios/${id}`),
     api("GET", `/usuarios/${id}/compras`),
@@ -335,15 +405,13 @@ D.addEventListener("click", (e) => {
   if (id) { alternarCarrito(id); mostrarDestacado(destacadoIdx); }
 });
 
-C.jugador.onchange = () => { carrito = []; C.resultado.innerHTML = ""; intentar(cargarJugador); };
-
 C.catalogo.addEventListener("click", (e) => {
   const paraCarrito = Number(e.target.dataset.carrito);
   if (paraCarrito) { alternarCarrito(paraCarrito); return; }
   const id = e.target.dataset.deseo;
   if (!id) return;
   intentar(async () => {
-    await api("POST", `/usuarios/${C.jugador.value}/deseos/${id}`);
+    await api("POST", `/usuarios/${sesion.id}/deseos/${id}`);
     mostrarOk("Juego agregado a la lista de deseos");
     await cargarJugador();
   });
@@ -353,7 +421,7 @@ document.getElementById("c-deseos").addEventListener("click", (e) => {
   const id = e.target.dataset.quitarDeseo;
   if (!id) return;
   intentar(async () => {
-    await api("DELETE", `/usuarios/${C.jugador.value}/deseos/${id}`);
+    await api("DELETE", `/usuarios/${sesion.id}/deseos/${id}`);
     mostrarOk("Juego quitado de la lista de deseos");
     await cargarJugador();
   });
@@ -374,7 +442,7 @@ function animar(el, clase) {
 /** POST /compras: todo o nada. Si falla se muestra el mensaje de la API y se recargan los datos. */
 document.getElementById("c-comprar").onclick = () => intentar(async () => {
   C.resultado.innerHTML = "";
-  const usuarioId = Number(C.jugador.value);
+  const usuarioId = sesion.id;
   try {
     const r = await api("POST", "/compras", { usuarioId, videojuegoIds: carrito });
     mostrarOk(`HTTP 201 · Compra registrada: ${r.compras.length} juego(s) por ${dinero(r.total)}. Saldo restante ${dinero(r.saldoRestante)}.`);
@@ -394,7 +462,7 @@ document.getElementById("c-comprar").onclick = () => intentar(async () => {
 
 document.getElementById("c-recargar").onclick = () => intentar(async () => {
   const monto = document.getElementById("c-recarga").value;
-  const r = await api("POST", `/usuarios/${C.jugador.value}/recargas`, { monto: monto === "" ? null : Number(monto) });
+  const r = await api("POST", `/usuarios/${sesion.id}/recargas`, { monto: monto === "" ? null : Number(monto) });
   mostrarOk(`Recarga aplicada. Saldo nuevo: ${dinero(r.saldo)}`);
   document.getElementById("c-recarga").value = "";
   await cargarJugador();
@@ -404,7 +472,7 @@ document.getElementById("c-compras").addEventListener("click", (e) => {
   const id = e.target.dataset.reembolso;
   if (!id) return;
   intentar(async () => {
-    const r = await api("POST", `/compras/${id}/reembolso`, { usuarioId: Number(C.jugador.value) });
+    const r = await api("POST", `/compras/${id}/reembolso`, { usuarioId: sesion.id });
     mostrarOk(`Compra #${r.id} reembolsada: se devolvieron ${dinero(r.monto)}. Saldo: ${dinero(r.saldoUsuario)}`);
     catalogoComprar = await api("GET", "/catalogo");
     await cargarJugador();
@@ -412,6 +480,7 @@ document.getElementById("c-compras").addEventListener("click", (e) => {
 });
 
 cargadores.comprar = cargarComprar;
+cargadores.biblioteca = cargarComprar;     // misma carga: biblioteca y compras del jugador
 
 /* =====================================================================
  * CATÁLOGO · búsqueda (subconsulta) y top vendidos (vista)
@@ -476,6 +545,31 @@ const opcionesVideojuegos = async () =>
 const opcionesGeneros = async () =>
   (await api("GET", "/generos")).map(g => [g.id, g.nombre]);
 const fijas = (...valores) => async () => valores.map(v => [v, v]);
+
+/* Títulos de juegos y nombres de usuarios para mostrar nombres en vez de ids */
+const nombres = { juegos: {}, usuarios: {} };
+async function cargarNombres() {
+  const [juegos, usuarios] = await Promise.all([api("GET", "/videojuegos"), api("GET", "/usuarios")]);
+  nombres.juegos = Object.fromEntries(juegos.map(j => [j.id, j.titulo]));
+  nombres.usuarios = Object.fromEntries(usuarios.map(u => [u.id, u.nombre]));
+  if (!Object.keys(imagenesPorTitulo).length) await cargarImagenes();
+}
+
+/**
+ * Juegos para reseñar. Al jugador se le marcan los que tiene en su biblioteca;
+ * los demás siguen en la lista para que se vea el error del trigger RN-15.
+ */
+const opcionesJuegosResena = async () => {
+  const juegos = await api("GET", "/videojuegos");
+  if (sesion.rol !== "jugador") return juegos.map(v => [v.id, v.titulo]);
+  const [biblioteca, resenas] = await Promise.all([
+    api("GET", `/usuarios/${sesion.id}/biblioteca`), api("GET", `/resenas?usuarioId=${sesion.id}`)]);
+  const propios = new Set(biblioteca.map(b => b.videojuegoId));
+  const resenados = new Set(resenas.map(r => r.videojuegoId));
+  return [...juegos].sort((a, b) => propios.has(b.id) - propios.has(a.id) || a.titulo.localeCompare(b.titulo))
+    .map(v => [v.id, v.titulo + (resenados.has(v.id) ? "  (ya lo reseñaste)"
+      : propios.has(v.id) ? "  ✓ en tu biblioteca" : "  (no lo tienes)")]);
+};
 
 const ENTIDADES = {
   videojuegos: {
@@ -550,25 +644,26 @@ const ENTIDADES = {
     ],
   },
   resenas: {
-    titulo: "Reseñas", singular: "reseña", ruta: "/resenas",
+    titulo: "Reseñas", singular: "reseña", femenino: true, ruta: "/resenas",
     nota: "Crear dispara el trigger BEFORE RN-15: solo se reseñan juegos de la biblioteca del autor.",
+    preparar: cargarNombres,
     columnas: [
       { t: "#", v: r => r.id, num: true },
-      { t: "Usuario", v: r => r.usuarioId, num: true },
-      { t: "Juego", v: r => r.videojuegoId, num: true },
-      { t: "Nota", v: r => r.calificacion, num: true },
+      { t: "Jugador", v: r => nombres.usuarios[r.usuarioId] ?? r.usuarioId },
+      { t: "Juego", v: r => conPortada(nombres.juegos[r.videojuegoId] ?? "#" + r.videojuegoId), html: true },
+      { t: "Nota", v: r => "★".repeat(r.calificacion) + "☆".repeat(Math.max(0, 5 - r.calificacion)), clase: "estrellas" },
       { t: "Comentario", v: r => r.comentario ?? "" },
       { t: "Fecha", v: r => fecha(r.fecha) },
     ],
     campos: [
       { n: "usuarioId", t: "Jugador", tipo: "select", opciones: opcionesUsuarios("jugador"), soloCrear: true, numero: true },
-      { n: "videojuegoId", t: "Videojuego", tipo: "select", opciones: opcionesVideojuegos, soloCrear: true, numero: true },
+      { n: "videojuegoId", t: "Videojuego", tipo: "select", opciones: opcionesJuegosResena, soloCrear: true, numero: true },
       { n: "calificacion", t: "Calificación (1 a 5)", tipo: "number" },
       { n: "comentario", t: "Comentario", tipo: "textarea" },
     ],
   },
   promociones: {
-    titulo: "Promociones", singular: "promoción", ruta: "/promociones",
+    titulo: "Promociones", singular: "promoción", femenino: true, ruta: "/promociones",
     nota: "Crear usa el procedimiento pr_crear_promocion (RF-14). El catálogo aplica la mejor promoción vigente.",
     columnas: [
       { t: "#", v: p => p.id, num: true },
@@ -588,6 +683,36 @@ const ENTIDADES = {
   },
 };
 
+/**
+ * Ajustes del CRUD según el rol de la sesión (se mezclan con ENTIDADES):
+ *   consulta: filtro que se agrega al GET de la lista
+ *   filtro:   filtra las filas en la interfaz
+ *   fijos:    valores que se envían siempre y no se muestran en el formulario
+ *   ocultar:  campos que ese rol no puede editar
+ */
+const VARIANTES = {
+  jugador: {
+    resenas: {
+      titulo: "Mis reseñas",
+      nota: "Crear dispara el trigger BEFORE RN-15: solo puede reseñar juegos de su biblioteca; si no lo tiene, la API responde 409.",
+      consulta: () => "?usuarioId=" + sesion.id,
+      fijos: () => ({ usuarioId: sesion.id }),
+      columnas: ENTIDADES.resenas.columnas.filter(c => c.t !== "#" && c.t !== "Jugador"),
+    },
+  },
+  desarrollador: {
+    videojuegos: {
+      titulo: "Mis videojuegos",
+      nota: "Publicar usa pr_publicar_videojuego: el juego queda pendiente hasta que un administrador lo apruebe. Cambiar el precio dispara el trigger AFTER RN-16 (botón Historial).",
+      filtro: (v) => v.desarrolladorId === sesion.desarrolladorId,
+      fijos: () => ({ desarrolladorId: sesion.desarrolladorId }),
+      ocultar: ["estado"],
+    },
+  },
+};
+
+const configDe = (entidad) => ({ ...ENTIDADES[entidad], ...((VARIANTES[sesion?.rol] || {})[entidad] || {}) });
+
 /** Valor para un <input type="datetime-local"> a partir de un ISO con zona. */
 function aLocal(iso) {
   if (!iso) return "";
@@ -597,8 +722,13 @@ function aLocal(iso) {
 }
 
 function montarCrud(contenedor) {
-  const cfg = ENTIDADES[contenedor.dataset.entidad];
+  const cfg = configDe(contenedor.dataset.entidad);
   let editando = null;          // fila que se está editando (null = creando)
+  const fijos = cfg.fijos ? cfg.fijos() : {};
+
+  /** Campos del formulario: según se cree o edite, sin los fijos ni los ocultos para el rol. */
+  const camposVisibles = () => cfg.campos.filter(c =>
+    (editando ? !c.soloCrear : !c.soloEditar) && !(c.n in fijos) && !(cfg.ocultar || []).includes(c.n));
 
   contenedor.innerHTML = `
     <h1>${esc(cfg.titulo)}</h1>
@@ -619,7 +749,7 @@ function montarCrud(contenedor) {
   async function abrirFormulario(fila) {
     editando = fila;
     form.querySelector("h2").textContent = fila ? `Editar ${cfg.singular} #${fila.id}` : `Nuevo ${cfg.singular}`;
-    const visibles = cfg.campos.filter(c => fila ? !c.soloCrear : !c.soloEditar);
+    const visibles = camposVisibles();
     const htmlCampos = [];
     for (const c of visibles) {
       const valor = fila ? fila[c.n] : undefined;
@@ -650,7 +780,7 @@ function montarCrud(contenedor) {
   /** Arma el JSON con los campos visibles; vacío → null. */
   function leerFormulario() {
     const cuerpo = editando ? { ...editando } : {};
-    for (const c of cfg.campos.filter(c => editando ? !c.soloCrear : !c.soloEditar)) {
+    for (const c of camposVisibles()) {
       if (c.tipo === "checks") {
         cuerpo[c.n] = [...form.querySelectorAll(`input[name="${c.n}"]:checked`)].map(i => Number(i.value));
         continue;
@@ -669,11 +799,13 @@ function montarCrud(contenedor) {
         cuerpo[c.n] = raw;
       }
     }
-    return cuerpo;
+    return { ...cuerpo, ...fijos };
   }
 
   async function recargar() {
-    const filas = await api("GET", cfg.ruta);
+    if (cfg.preparar) await cfg.preparar();
+    let filas = await api("GET", cfg.ruta + (cfg.consulta ? cfg.consulta() : ""));
+    if (cfg.filtro) filas = filas.filter(cfg.filtro);
     tabla(tablaEl, [...cfg.columnas, {
       t: "", html: true, clase: "acciones",
       v: f => `<button class="mini" data-editar="${f.id}">Editar</button>
@@ -693,7 +825,7 @@ function montarCrud(contenedor) {
       const r = editando
         ? await api("PUT", `${cfg.ruta}/${editando.id}`, cuerpo)
         : await api("POST", cfg.ruta, cuerpo);
-      mostrarOk(`HTTP ${editando ? 200 : 201} · ${cfg.singular} #${r.id} ${editando ? "actualizado" : "creado"}`);
+      mostrarOk(`HTTP ${editando ? 200 : 201} · ${cfg.singular} #${r.id} ${(editando ? "actualizad" : "cread") + (cfg.femenino ? "a" : "o")}`);
       form.hidden = true;
       await recargar();
     });
@@ -706,7 +838,7 @@ function montarCrud(contenedor) {
     } else if (eliminar) {
       intentar(async () => {
         await api("DELETE", `${cfg.ruta}/${eliminar}`);
-        mostrarOk(`HTTP 204 · ${cfg.singular} #${eliminar} eliminado`);
+        mostrarOk(`HTTP 204 · ${cfg.singular} #${eliminar} ${cfg.femenino ? "eliminada" : "eliminado"}`);
         await recargar();
       });
     } else if (historial) {
@@ -729,10 +861,13 @@ async function verHistorial(id) {
   el.scrollIntoView({ behavior: "smooth" });
 }
 
-document.querySelectorAll(".crud").forEach(c => {
-  const recargar = montarCrud(c);
-  cargadores[c.dataset.entidad] = () => intentar(recargar);
-});
+/** Se montan al iniciar sesión, porque dependen del rol. */
+function montarCruds() {
+  document.querySelectorAll(".crud").forEach(c => {
+    const recargar = montarCrud(c);
+    cargadores[c.dataset.entidad] = () => intentar(recargar);
+  });
+}
 
 /* =====================================================================
  * REPORTES
@@ -745,8 +880,12 @@ document.getElementById("r-hasta").value = hoy.toISOString().slice(0, 10);
 cargadores.reportes = () => intentar(async () => {
   const sel = document.getElementById("r-dev");
   if (!sel.options.length) {
-    sel.innerHTML = (await opcionesDesarrolladores()).map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+    let ops = await opcionesDesarrolladores();
+    // El desarrollador solo ve su propio reporte
+    if (sesion.rol === "desarrollador") ops = ops.filter(([v]) => v === sesion.desarrolladorId);
+    sel.innerHTML = ops.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
   }
+  if (sesion.rol !== "administrador") return;
   tabla(document.getElementById("r-top"), [
     { t: "Jugador", v: j => j.nombre },
     { t: "Compras", v: j => j.compras, num: true },
@@ -769,5 +908,6 @@ document.getElementById("r-form").onsubmit = (e) => {
   });
 };
 
-/* Al abrir: pestaña Comprar */
-cargarComprar();
+/* Al abrir: si ya hay sesión se entra directo; si no, se muestra el login */
+if (sesion) entrar();
+else document.getElementById("login-correo").focus();

@@ -77,6 +77,32 @@ public class UsuarioRepository {
         return jdbc.update("DELETE FROM usuario WHERE id = ?", id) > 0;
     }
 
+    // ── Inicio de sesión ───────────────────────────────────────────────
+
+    /**
+     * Busca el usuario por correo y compara la contraseña con su hash BCrypt.
+     * Vacío si el correo no existe o la contraseña no coincide.
+     * El hash nunca sale de este método.
+     */
+    public Optional<Usuario> autenticar(String correo, String contrasena) {
+        List<Map<String, Object>> filas = jdbc.queryForList(
+                "SELECT id, contrasena_hash FROM usuario WHERE lower(correo) = lower(?)", correo);
+        if (filas.isEmpty()) {
+            return Optional.empty();
+        }
+        String hash = (String) filas.get(0).get("contrasena_hash");
+        if (!bcrypt.matches(contrasena, hash)) {
+            return Optional.empty();
+        }
+        return findById(((Number) filas.get(0).get("id")).longValue());
+    }
+
+    /** Id del perfil de desarrollador (tabla desarrollador, 1:1 con usuario). */
+    public Optional<Long> desarrolladorDe(long usuarioId) {
+        return jdbc.queryForList("SELECT id FROM desarrollador WHERE usuario_id = ?", Long.class, usuarioId)
+                   .stream().findFirst();
+    }
+
     // ── Procedimiento: recarga de saldo ───────────────────────────────
 
     /** CALL pr_recargar_saldo: devuelve el saldo nuevo en el parámetro INOUT. */

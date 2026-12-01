@@ -6,13 +6,44 @@
   <title>Stanke · Tienda de videojuegos</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap">
-  <link rel="stylesheet" href="estilos.css?v=3">
+  <link rel="stylesheet" href="estilos.css?v=5">
 </head>
-<body>
+<body class="sin-sesion">
+
+<!-- ============ LOGIN ============
+     POST /auth/login compara la contraseña con el hash BCrypt de la base.
+     Según el rol que devuelve la API se muestran unas pestañas u otras. -->
+<section id="login" class="login">
+  <form id="login-form" class="login-caja">
+    <div class="logo">Stan<b>k</b>e</div>
+    <p class="ayuda">Inicie sesión para entrar a la tienda.</p>
+    <label>Correo <input id="login-correo" type="email" autocomplete="username" required></label>
+    <label>Contraseña <input id="login-clave" type="password" autocomplete="current-password" required></label>
+    <div id="login-error" class="login-error" role="alert" hidden></div>
+    <button class="primario">Entrar</button>
+    <div class="cuentas-demo">
+      <p>Cuentas de prueba (contraseña <code>stanke123</code>):</p>
+      <button type="button" class="mini" data-correo="lf.torres@outlook.com">Jugador · Luis Fernando</button>
+      <button type="button" class="mini" data-correo="sofia.martinez@gmail.com">Jugador · Sofía</button>
+      <button type="button" class="mini" data-correo="valve@socios.stanke.co">Desarrollador · Valve</button>
+      <button type="button" class="mini" data-correo="laura.castano@stanke.co">Administrador · Laura</button>
+      <button type="button" class="mini" data-correo="juliana.ospina@gmail.com">Suspendida · Juliana</button>
+    </div>
+  </form>
+</section>
+
 <header class="barra">
-  <div class="marca"><div class="logo">Stan<b>k</b>e</div><span>Tienda y distribución de videojuegos</span></div>
+  <div class="marca"><div class="logo">Stan<b>k</b>e</div><span>Tienda y distribución de videojuegos</span>
+    <div class="sesion">
+      <span id="sesion-nombre"></span>
+      <span id="sesion-rol" class="etiqueta"></span>
+      <button id="sesion-salir" class="mini">Cerrar sesión</button>
+    </div>
+  </div>
+  <!-- Las pestañas visibles dependen del rol (PESTANAS en app.js) -->
   <nav id="pestanas">
-    <button data-tab="comprar" class="activa">Comprar</button>
+    <button data-tab="comprar">Comprar</button>
+    <button data-tab="biblioteca">Biblioteca</button>
     <button data-tab="catalogo">Catálogo</button>
     <button data-tab="videojuegos">Videojuegos</button>
     <button data-tab="usuarios">Usuarios</button>
@@ -32,7 +63,7 @@
 
 <main>
   <!-- ============ COMPRAR: caso de uso principal ============ -->
-  <section id="tab-comprar" class="tab activa">
+  <section id="tab-comprar" class="tab">
     <h1>Comprar videojuegos</h1>
     <p class="ayuda">Caso de uso principal (RF-06). Los juegos marcados se compran en <b>una sola transacción</b>
       (<code>POST /compras</code> → <code>CALL pr_comprar_videojuegos</code>): si uno falla, no se registra ninguno.
@@ -42,9 +73,7 @@
     <div id="c-destacado" class="destacado" aria-live="off"></div>
 
     <div class="jugador-barra">
-      <label>Jugador
-        <select id="c-jugador"></select>
-      </label>
+      <div class="saldo">Jugador <b id="c-jugador" class="nombre-jugador">—</b></div>
       <div class="saldo">Saldo disponible <b id="c-saldo">—</b></div>
       <label>Recargar
         <input id="c-recarga" type="number" min="1" step="0.01" placeholder="monto" class="corto">
@@ -69,21 +98,29 @@
       </aside>
     </div>
 
-    <h2>Mi biblioteca</h2>
-    <div id="c-biblioteca" class="estante"></div>
-
     <div class="dos-columnas mitad">
-      <div>
-        <h2>Mis compras</h2>
-        <table id="c-compras" class="tabla"></table>
-      </div>
       <div>
         <h2>Lista de deseos</h2>
         <table id="c-deseos" class="tabla"></table>
+      </div>
+      <div>
         <h2>Recomendados para ti</h2>
         <table id="c-recomendaciones" class="tabla"></table>
       </div>
     </div>
+  </section>
+
+  <!-- ============ BIBLIOTECA del jugador: vistas v_biblioteca_jugador y v_compras_detalle ============ -->
+  <section id="tab-biblioteca" class="tab">
+    <h1>Mi biblioteca</h1>
+    <p class="ayuda">Juegos que posee (<code>GET /usuarios/{id}/biblioteca</code> → vista <code>v_biblioteca_jugador</code>).
+      Una compra reembolsada sale de la biblioteca.</p>
+    <div id="c-biblioteca" class="estante"></div>
+
+    <h2>Mis compras</h2>
+    <p class="ayuda">Historial (<code>GET /usuarios/{id}/compras</code> → vista <code>v_compras_detalle</code>).
+      Reembolsar llama a <code>pr_reembolsar_compra</code>: solo compras completadas de hace menos de 14 días.</p>
+    <table id="c-compras" class="tabla"></table>
   </section>
 
   <!-- ============ CATÁLOGO: búsqueda (subconsulta) y top (vista) ============ -->
@@ -122,13 +159,15 @@
       <button class="primario">Generar</button>
     </form>
     <table id="r-ventas" class="tabla"></table>
-    <h2>Jugadores que gastan más que el promedio</h2>
-    <p class="ayuda"><code>GET /usuarios/top-compradores</code> → subconsulta en el FROM y en el WHERE.</p>
-    <table id="r-top" class="tabla"></table>
+    <div id="r-admin">
+      <h2>Jugadores que gastan más que el promedio</h2>
+      <p class="ayuda"><code>GET /usuarios/top-compradores</code> → subconsulta en el FROM y en el WHERE.</p>
+      <table id="r-top" class="tabla"></table>
+    </div>
   </section>
 </main>
 
 <footer>Stanke · Bases de Datos Avanzadas · API: <code id="api-url"></code></footer>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

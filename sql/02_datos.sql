@@ -15,23 +15,24 @@
 -- ---------------------------------------------------------------------
 -- 1. USUARIO (15): 1 administrador, 5 cuentas de estudio, 9 jugadores
 --    contrasena_hash: hashes bcrypt reales (costo 12)  -- RNF-01
+--    Contraseña de todas las cuentas de prueba: stanke123 (para el login)
 -- ---------------------------------------------------------------------
 INSERT INTO usuario (nombre, correo, contrasena_hash, rol, estado, fecha_registro, saldo) VALUES
-('Laura Castaño Méndez',     'laura.castano@stanke.co',        '$2b$12$bQy79C9Xn/Exh16v2uXxluyqYOMV59gt8cueaLthjJ/IEByY47j16', 'administrador', 'activo',     '2025-01-10 08:00:00-05',   0.00), -- 1
-('FromSoftware',             'fromsoftware@socios.stanke.co',    '$2b$12$Ss53iqnK7dUMd0qXLNa.6OAxFkRRcXPK5.Juk5FzVFB0659MkWRQy', 'desarrollador', 'activo',     '2025-01-20 10:15:00-05',   0.00), -- 2
-('Valve',                    'valve@socios.stanke.co',         '$2b$12$wcz5xWUDD2qgEipXSZHeLOC8jI/L8/Xoex.qFkTzmiN9/Ec6vN3MG', 'desarrollador', 'activo',     '2025-02-03 14:40:00-05',   0.00), -- 3
-('Klei Entertainment',       'klei@socios.stanke.co',          '$2b$12$UTDI3iq6FTl68OXoQceNqOdmoJg4cqqBgoG61iGjxVhn4IAD.0xs2', 'desarrollador', 'activo',     '2025-02-17 09:05:00-05',   0.00), -- 4
-('Paradox Interactive',      'paradox@socios.stanke.co',       '$2b$12$OH51nTT4m0yxnUsWt22cYOUmG/JA3Wl0bnRsCwzjVAWsgiQn.uzwK', 'desarrollador', 'activo',     '2025-03-05 11:30:00-05',   0.00), -- 5
-('Capcom',                   'capcom@socios.stanke.co',        '$2b$12$8uB6fnltkFQUAH8lUmHUHO2sBMbDiURO946OwZmKXiq.cQcSFl6mq', 'desarrollador', 'activo',     '2025-03-21 16:20:00-05',   0.00), -- 6
-('Carlos Pérez Rojas',       'carlos.perez@gmail.com',         '$2b$12$iGQbk5kfOUrvOjTlLEinXuJG4l7js3QpdxJXjJBXRKm/6Uns4Isoa', 'jugador',       'activo',     '2025-04-02 19:10:00-05',  85.50), -- 7
-('Ana María Gómez',          'anamaria.gomez@hotmail.com',     '$2b$12$f0hS0h8IpbuG4oBYLXsV9esnar1JFqzciVWUwsaXFkh35VpkewZyy', 'jugador',       'activo',     '2025-04-15 20:45:00-05',  42.00), -- 8
-('Luis Fernando Torres',     'lf.torres@outlook.com',          '$2b$12$m7OXWitMzO34s9SGB1mbrOdLUsrGqjdMdVLZ.LKti5y/lHsQ5.70K', 'jugador',       'activo',     '2025-05-09 12:00:00-05', 120.00), -- 9
-('Sofía Martínez Díaz',      'sofia.martinez@gmail.com',       '$2b$12$WiFxHxk8blWWCvwrQZaYKeIZNtfdOYynrUlt9cQaof9UblJA5yAje', 'jugador',       'activo',     '2025-06-22 18:25:00-05',  15.30), -- 10
-('Daniel Herrera Cruz',      'daniel.herrera@yahoo.com',       '$2b$12$qMQKUtei4cZA..afhM1FneshlxqHnOkWlxTahpZ2lrX21q.8nQ.7G', 'jugador',       'activo',     '2025-08-30 21:35:00-05',  60.00), -- 11
-('Camila Restrepo Vélez',    'camila.restrepo@gmail.com',      '$2b$12$.wb8Un3.vdeUO36zOuD3VOyxgECfwaoKz2nptNWNkdSDhFSRzk8li', 'jugador',       'activo',     '2025-10-11 15:50:00-05', 200.00), -- 12
-('Mateo Salazar Quintero',   'mateo.salazar@outlook.com',      '$2b$12$GxdcVWfmf1D/TmY4RAWQmuBm72tZLUOyfflpOwbuUXuNCjDW6m6KW', 'jugador',       'activo',     '2026-01-19 22:05:00-05',   5.25), -- 13
-('Juliana Ospina Cárdenas',  'juliana.ospina@gmail.com',       '$2b$12$hapaCHh1UlhqW6rIsGY9KudPUIuvbNhUpHIXMQDYNIST96kgZgIUu', 'jugador',       'suspendido', '2026-03-07 10:40:00-05',  30.00), -- 14
-('Sebastián Vargas León',    'sebastian.vargas@hotmail.com',   '$2b$12$THd/e7B6R4Nxyq77PEpbcupVyALeuVvFVgTSwmNatHsk5gcoqgldW', 'jugador',       'activo',     '2026-06-14 17:15:00-05',  75.00); -- 15
+('Laura Castaño Méndez',     'laura.castano@stanke.co',        '$2a$12$Wna1CWttPqG1HUVAy11FKOhIeAN.qES1RQ3ojrQgV7Tgy9UmXEtti', 'administrador', 'activo',     '2025-01-10 08:00:00-05',   0.00), -- 1
+('FromSoftware',             'fromsoftware@socios.stanke.co',    '$2a$12$j69xwFGsLqiaUVZ68jqpHu6zC3ygNHS6vQwT/VsFPeClNv1wVaq/a', 'desarrollador', 'activo',     '2025-01-20 10:15:00-05',   0.00), -- 2
+('Valve',                    'valve@socios.stanke.co',         '$2a$12$Ps03j0gEAcoqG3.3pmv.wuBl8dcohbNnPMGJNaXvtjUe4MfVJOyLO', 'desarrollador', 'activo',     '2025-02-03 14:40:00-05',   0.00), -- 3
+('Klei Entertainment',       'klei@socios.stanke.co',          '$2a$12$dTVLf0iARtE32KrGwpohrOqGvVwYP4kP6Mqj/vfnTO46iDBHpSGT2', 'desarrollador', 'activo',     '2025-02-17 09:05:00-05',   0.00), -- 4
+('Paradox Interactive',      'paradox@socios.stanke.co',       '$2a$12$yDZOtR62pQ/Z931cS1nHyeou8eRswMbuVFRBn9M8KEe93j3W1ssxO', 'desarrollador', 'activo',     '2025-03-05 11:30:00-05',   0.00), -- 5
+('Capcom',                   'capcom@socios.stanke.co',        '$2a$12$ZiJtf/1L4aBoz/NHmMA6VeuE/xTsYSP4iVVzwXDKm.ZJbIBtwagha', 'desarrollador', 'activo',     '2025-03-21 16:20:00-05',   0.00), -- 6
+('Carlos Pérez Rojas',       'carlos.perez@gmail.com',         '$2a$12$4.ST1iUm0ffB.Gl7LHmWh.neV21AlWkdhzD.GdlkuvuLl4naC92Xq', 'jugador',       'activo',     '2025-04-02 19:10:00-05',  85.50), -- 7
+('Ana María Gómez',          'anamaria.gomez@hotmail.com',     '$2a$12$bdJbuaaKNNTEkUeMWvhhqenm1I098JeKPEbtdRM0ibuF9qB3snBQe', 'jugador',       'activo',     '2025-04-15 20:45:00-05',  42.00), -- 8
+('Luis Fernando Torres',     'lf.torres@outlook.com',          '$2a$12$z27XFKMOHZ9NImPt8cJLZuFgXOEGxurzh6gYRKcYn/nlG6ZlWbETe', 'jugador',       'activo',     '2025-05-09 12:00:00-05', 120.00), -- 9
+('Sofía Martínez Díaz',      'sofia.martinez@gmail.com',       '$2a$12$8WF4kYFTjPoRPdBKcRw6/.kzZIkgCmgF8grJIL0yD3UaPSNdMJI82', 'jugador',       'activo',     '2025-06-22 18:25:00-05',  15.30), -- 10
+('Daniel Herrera Cruz',      'daniel.herrera@yahoo.com',       '$2a$12$jQeqgx802U1mUuq8PFpV/evrTHAyEbp9vpwpHZEGfw4a97nUBzZEO', 'jugador',       'activo',     '2025-08-30 21:35:00-05',  60.00), -- 11
+('Camila Restrepo Vélez',    'camila.restrepo@gmail.com',      '$2a$12$4sma3r972lfLakQ1/XGlk.U2thCkyYYKTFIts85q7xe9jx8cBNThm', 'jugador',       'activo',     '2025-10-11 15:50:00-05', 200.00), -- 12
+('Mateo Salazar Quintero',   'mateo.salazar@outlook.com',      '$2a$12$oDcPc6ZbOB.ahzJJ8F..duO2IuhP.6o1nDOGYG14KKzyHWidWwsym', 'jugador',       'activo',     '2026-01-19 22:05:00-05',   5.25), -- 13
+('Juliana Ospina Cárdenas',  'juliana.ospina@gmail.com',       '$2a$12$9JXYXXqbFOsB4ODFiAhEnegTBzAC3Dm4/NvgZ7jAFW9i4CG.R78CS', 'jugador',       'suspendido', '2026-03-07 10:40:00-05',  30.00), -- 14
+('Sebastián Vargas León',    'sebastian.vargas@hotmail.com',   '$2a$12$COp85uP6QuqDnBjESJbijOC2vONLQApghjVHS8EiIBC5K.5mH0A02', 'jugador',       'activo',     '2026-06-14 17:15:00-05',  75.00); -- 15
 
 -- ---------------------------------------------------------------------
 -- 2. DESARROLLADOR (5): un perfil por cada cuenta con rol desarrollador
