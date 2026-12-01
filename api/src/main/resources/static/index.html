@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Stanke · Tienda de videojuegos</title>
-  <link rel="stylesheet" href="estilos.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap">
+  <link rel="stylesheet" href="estilos.css?v=3">
 </head>
 <body>
 <header class="barra">
-  <div class="marca">Stanke <span>tienda y distribución de videojuegos</span></div>
+  <div class="marca"><div class="logo">Stan<b>k</b>e</div><span>Tienda y distribución de videojuegos</span></div>
   <nav id="pestanas">
     <button data-tab="comprar" class="activa">Comprar</button>
     <button data-tab="catalogo">Catálogo</button>
@@ -36,11 +38,14 @@
       (<code>POST /compras</code> → <code>CALL pr_comprar_videojuegos</code>): si uno falla, no se registra ninguno.
       El orden del carrito es el orden en que se compran.</p>
 
-    <div class="fila">
+    <!-- Banner con un juego destacado del catálogo (rota cada pocos segundos) -->
+    <div id="c-destacado" class="destacado" aria-live="off"></div>
+
+    <div class="jugador-barra">
       <label>Jugador
         <select id="c-jugador"></select>
       </label>
-      <div class="saldo">Saldo: <b id="c-saldo">—</b></div>
+      <div class="saldo">Saldo disponible <b id="c-saldo">—</b></div>
       <label>Recargar
         <input id="c-recarga" type="number" min="1" step="0.01" placeholder="monto" class="corto">
       </label>
@@ -50,26 +55,29 @@
     <div class="dos-columnas">
       <div>
         <h2>Catálogo publicado</h2>
-        <table id="c-catalogo" class="tabla"></table>
+        <div id="c-catalogo" class="grilla"></div>
       </div>
-      <div class="carrito">
-        <h2>Carrito</h2>
+      <aside class="carrito" id="c-panel">
+        <h2>Carrito <small>se compra en este orden</small></h2>
         <ol id="c-carrito"></ol>
-        <div class="total">Total estimado: <b id="c-total">0.00</b></div>
-        <button id="c-comprar" class="primario">Comprar (una transacción)</button>
-        <button id="c-vaciar" class="secundario">Vaciar</button>
+        <div class="total">Total estimado <b id="c-total">0.00</b></div>
+        <div class="acciones-carrito">
+          <button id="c-comprar" class="primario">Comprar (una transacción)</button>
+          <button id="c-vaciar" class="secundario">Vaciar</button>
+        </div>
         <div id="c-resultado"></div>
-      </div>
+      </aside>
     </div>
 
-    <div class="dos-columnas">
+    <h2>Mi biblioteca</h2>
+    <div id="c-biblioteca" class="estante"></div>
+
+    <div class="dos-columnas mitad">
       <div>
         <h2>Mis compras</h2>
         <table id="c-compras" class="tabla"></table>
       </div>
       <div>
-        <h2>Mi biblioteca</h2>
-        <table id="c-biblioteca" class="tabla"></table>
         <h2>Lista de deseos</h2>
         <table id="c-deseos" class="tabla"></table>
         <h2>Recomendados para ti</h2>
@@ -88,10 +96,10 @@
       <button class="primario">Buscar</button>
     </form>
     <p class="ayuda"><code>GET /catalogo/buscar</code> → función con subconsulta <code>EXISTS</code> sobre la vista <code>v_catalogo</code>.</p>
-    <table id="b-resultados" class="tabla"></table>
+    <div id="b-resultados" class="grilla"></div>
     <h2>Top 10 más vendidos</h2>
     <p class="ayuda"><code>GET /catalogo/top-vendidos</code> → vista <code>v_top_vendidos</code>.</p>
-    <table id="b-top" class="tabla"></table>
+    <div id="b-top" class="ranking"></div>
   </section>
 
   <!-- ============ CRUD genéricos ============ -->
@@ -121,6 +129,6 @@
 </main>
 
 <footer>Stanke · Bases de Datos Avanzadas · API: <code id="api-url"></code></footer>
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

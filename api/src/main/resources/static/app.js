@@ -96,6 +96,76 @@ function precioHtml(j) {
     : dinero(j.precioVigente ?? j.precio);
 }
 
+/**
+ * Imágenes de los juegos: salen de la tabla imagen_videojuego a través de la
+ * API (GET /videojuegos/{id} → "imagenes", en orden). La 1 es la portada y
+ * la 2 el banner; son URL públicas de Steam y se cargan en vivo.
+ * Si un juego no tiene imágenes (o no hay internet) se usa una portada genérica.
+ */
+const GENERICA = "img/juegos/_generica.svg";
+let imagenesPorTitulo = {};     // título → [url portada, url banner, ...]
+
+async function cargarImagenes() {
+  const juegos = await api("GET", "/videojuegos");
+  const detalles = await Promise.all(juegos.map(j => api("GET", `/videojuegos/${j.id}`)));
+  imagenesPorTitulo = Object.fromEntries(detalles.map(d => [d.titulo, d.imagenes || []]));
+}
+
+const portada = (titulo) => (imagenesPorTitulo[titulo] || [])[0] || GENERICA;
+const banner = (titulo) => { const i = imagenesPorTitulo[titulo] || []; return i[1] || i[0] || GENERICA; };
+const imgPortada = (titulo, clase = "", url = portada(titulo)) =>
+  `<img class="${clase}" src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${GENERICA}'">`;
+const conPortada = (titulo) => `<div class="juego-celda">${imgPortada(titulo, "miniatura")}<span>${esc(titulo)}</span></div>`;
+const chips = (generos) => (generos || "").split(",").map(g => g.trim()).filter(Boolean)
+  .map(g => `<span class="chip">${esc(g)}</span>`).join("");
+
+/** Tarjeta de un juego del catálogo. opciones.comprar agrega los botones de carrito y deseo. */
+function tarjeta(j, i, opciones = {}) {
+  const enCarrito = opciones.comprar ? carrito.indexOf(j.id) : -1;
+  const poseido = opciones.comprar && bibliotecaIds.has(j.id);
+  const nota = j.calificacion != null
+    ? `<span class="nota">★ ${Number(j.calificacion).toFixed(1)} · ${j.numResenas} reseña(s)</span>`
+    : `<span class="nota">Sin reseñas</span>`;
+  return `<article class="juego ${enCarrito >= 0 ? "en-carrito" : ""} ${poseido ? "poseido" : ""}" style="--i:${i}">
+    <div class="portada">${imgPortada(j.titulo)}
+      <div class="insignias">
+        ${Number(j.descuento) > 0 ? `<span class="descuento">-${Number(j.descuento)}%</span>` : ""}
+        ${poseido ? '<span class="etiqueta verde">En tu biblioteca</span>' : ""}
+        ${enCarrito >= 0 ? `<span class="orden" title="Orden en el carrito">${enCarrito + 1}</span>` : ""}
+      </div>
+    </div>
+    <div class="cuerpo">
+      <h3>${esc(j.titulo)}</h3>
+      <div class="estudio">${esc(j.desarrollador)}</div>
+      <div class="chips">${chips(j.generos)}</div>
+      ${opciones.comprar ? "" : nota}
+      <div class="pie">
+        <span class="precio">${precioHtml(j)}</span>
+        ${opciones.comprar ? `<div class="botones-tarjeta">
+          <button class="mini" data-deseo="${j.id}" title="Agregar a la lista de deseos">♡</button>
+          <button class="mini agregar ${enCarrito >= 0 ? "activo" : ""}" data-carrito="${j.id}">${enCarrito >= 0 ? "✓ En carrito" : "+ Carrito"}</button>
+        </div>` : `<span class="nota">${j.copiasVendidas} vendidas</span>`}
+      </div>
+    </div>
+  </article>`;
+}
+
+/** Saldo con un conteo animado hasta el valor nuevo. */
+function animarSaldo(el, valor) {
+  const fin = Number(valor);
+  const inicio = el.dataset.valor === undefined ? fin : Number(el.dataset.valor);
+  el.dataset.valor = fin;
+  if (inicio === fin || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = dinero(fin); return; }
+  el.classList.remove("cambio"); void el.offsetWidth; el.classList.add("cambio");
+  const t0 = performance.now();
+  const paso = (t) => {
+    const k = Math.min(1, (t - t0) / 700);
+    el.textContent = dinero(inicio + (fin - inicio) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+}
+
 /* ---------------------------------------------------------------------
  * Pestañas
  * ------------------------------------------------------------------- */
@@ -134,6 +204,7 @@ async function cargarJugadores() {
 async function cargarComprar() {
   await intentar(async () => {
     if (!C.jugador.options.length) await cargarJugadores();
+    await cargarImagenes();
     catalogoComprar = await api("GET", "/catalogo");
     await cargarJugador();
   });
@@ -150,69 +221,125 @@ async function cargarJugador() {
     api("GET", `/usuarios/${id}/deseos`),
     api("GET", `/usuarios/${id}/recomendaciones`),
   ]);
-  C.saldo.textContent = dinero(usuario.saldo);
+  animarSaldo(C.saldo, usuario.saldo);
   bibliotecaIds = new Set(biblioteca.map(b => b.videojuegoId));
   pintarCatalogoComprar();
 
   tabla(document.getElementById("c-compras"), [
     { t: "#", v: c => c.id, num: true },
-    { t: "Juego", v: c => c.videojuego },
+    { t: "Juego", v: c => conPortada(c.videojuego), html: true },
     { t: "Fecha", v: c => fecha(c.fecha) },
     { t: "Monto", v: c => dinero(c.monto), num: true },
     { t: "Estado", v: c => `<span class="etiqueta ${c.estado === "completada" ? "verde" : ""}">${esc(c.estado)}</span>`, html: true },
     { t: "", v: c => `<button class="mini peligro" data-reembolso="${c.id}" ${c.reembolsable ? "" : "disabled title='Solo compras completadas de hace menos de 14 días'"}>Reembolsar</button>`, html: true, clase: "acciones" },
   ], compras, "Este jugador no tiene compras");
 
-  tabla(document.getElementById("c-biblioteca"), [
-    { t: "Juego", v: b => b.titulo },
-    { t: "Estudio", v: b => b.desarrollador },
-    { t: "Desde", v: b => fecha(b.fechaAdquisicion) },
-    { t: "Mi nota", v: b => b.miCalificacion ?? "—", num: true },
-  ], biblioteca, "Biblioteca vacía");
+  // Biblioteca como estante de portadas (vista v_biblioteca_jugador)
+  document.getElementById("c-biblioteca").innerHTML = biblioteca.length
+    ? biblioteca.map((b, i) => `<figure style="--i:${i}" title="${esc(b.titulo)} · ${esc(b.desarrollador)} · desde ${esc(fecha(b.fechaAdquisicion))}">
+        ${imgPortada(b.titulo)}<figcaption>${esc(b.titulo)}${b.miCalificacion ? `<span>★ ${b.miCalificacion}</span>` : ""}</figcaption></figure>`).join("")
+    : '<div class="estante-vacio">Biblioteca vacía</div>';
 
   tabla(document.getElementById("c-deseos"), [
-    { t: "Juego", v: d => d.titulo },
+    { t: "Juego", v: d => conPortada(d.titulo), html: true },
     { t: "Precio hoy", v: d => precioHtml(d), html: true, num: true },
     { t: "", v: d => `<button class="mini peligro" data-quitar-deseo="${d.id}">Quitar</button>`, html: true },
   ], deseos, "Sin juegos en la lista de deseos");
 
   tabla(document.getElementById("c-recomendaciones"), [
-    { t: "Juego", v: r => r.titulo },
+    { t: "Juego", v: r => conPortada(r.titulo), html: true },
     { t: "Géneros", v: r => r.generos },
     { t: "Nota", v: r => r.calificacion ?? "—", num: true },
   ], recomendaciones, "Sin recomendaciones");
 }
 
 function pintarCatalogoComprar() {
-  tabla(C.catalogo, [
-    { t: "", v: j => `<input type="checkbox" data-carrito="${j.id}" ${carrito.includes(j.id) ? "checked" : ""}>`, html: true },
-    { t: "Juego", v: j => `${esc(j.titulo)} ${bibliotecaIds.has(j.id) ? '<span class="etiqueta">en tu biblioteca</span>' : ""}`, html: true },
-    { t: "Géneros", v: j => j.generos },
-    { t: "Estudio", v: j => j.desarrollador },
-    { t: "Precio", v: j => precioHtml(j), html: true, num: true },
-    { t: "", v: j => `<button class="mini" data-deseo="${j.id}" title="Agregar a la lista de deseos">♡ Deseo</button>`, html: true },
-  ], catalogoComprar, "No hay juegos publicados");
+  C.catalogo.innerHTML = catalogoComprar.length
+    ? catalogoComprar.map((j, i) => tarjeta(j, i, { comprar: true })).join("")
+    : '<div class="estante-vacio">No hay juegos publicados</div>';
   pintarCarrito();
+  iniciarDestacado();
 }
 
+/** Actualiza el estado de las tarjetas sin volver a pintarlas (no repite la animación de entrada). */
+function marcarTarjetas() {
+  C.catalogo.querySelectorAll("button[data-carrito]").forEach(b => {
+    const id = Number(b.dataset.carrito);
+    const pos = carrito.indexOf(id);
+    const card = b.closest(".juego");
+    card.style.animation = "none";
+    card.classList.toggle("en-carrito", pos >= 0);
+    b.classList.toggle("activo", pos >= 0);
+    b.textContent = pos >= 0 ? "✓ En carrito" : "+ Carrito";
+    const insignias = card.querySelector(".insignias");
+    insignias.querySelector(".orden")?.remove();
+    if (pos >= 0) insignias.insertAdjacentHTML("beforeend", `<span class="orden" title="Orden en el carrito">${pos + 1}</span>`);
+  });
+}
+
+/** El carrito muestra el orden de compra: es el orden en que el procedimiento recorre los juegos. */
 function pintarCarrito() {
   const juegos = carrito.map(id => catalogoComprar.find(j => j.id === id)).filter(Boolean);
   C.carrito.innerHTML = juegos.length
-    ? juegos.map(j => `<li>${esc(j.titulo)} — ${dinero(j.precioVigente)}${bibliotecaIds.has(j.id) ? ' <span class="etiqueta roja">ya lo tiene</span>' : ""}</li>`).join("")
-    : '<li class="ayuda" style="list-style:none;margin-left:-22px">Marque juegos en el catálogo</li>';
+    ? juegos.map((j, i) => `<li class="item"><span class="n">${i + 1}</span>${imgPortada(j.titulo)}
+        <span class="t">${esc(j.titulo)}<small>${dinero(j.precioVigente)}${bibliotecaIds.has(j.id) ? ' · <span class="etiqueta roja">ya lo tiene</span>' : ""}</small></span>
+        <button data-quitar="${j.id}" title="Quitar del carrito">×</button></li>`).join("")
+    : '<li class="vacio-carrito">Agregue juegos desde el catálogo</li>';
   C.total.textContent = dinero(juegos.reduce((s, j) => s + Number(j.precioVigente), 0));
+  document.getElementById("c-comprar").classList.toggle("listo", juegos.length > 0);
 }
+
+function alternarCarrito(id) {
+  carrito = carrito.includes(id) ? carrito.filter(x => x !== id) : [...carrito, id];
+  marcarTarjetas();
+  pintarCarrito();
+}
+
+/* Banner destacado: rota entre los juegos publicados del catálogo cada 7 s */
+let destacadoTimer = null, destacadoIdx = 0;
+const D = document.getElementById("c-destacado");
+
+function iniciarDestacado() {
+  if (!catalogoComprar.length) { D.hidden = true; return; }
+  D.hidden = false;
+  const ids = catalogoComprar.map(j => j.id).join();
+  if (D.dataset.ids !== ids) {
+    D.dataset.ids = ids;
+    D.innerHTML = catalogoComprar.map(j => imgPortada(j.titulo, "", banner(j.titulo))).join("") +
+      `<div class="destacado-info"></div><div class="puntos">` +
+      catalogoComprar.map((_, i) => `<button data-punto="${i}" aria-label="Destacado ${i + 1}"></button>`).join("") + "</div>";
+  }
+  mostrarDestacado(Math.min(destacadoIdx, catalogoComprar.length - 1));
+}
+
+function mostrarDestacado(i) {
+  if (!catalogoComprar.length) return;
+  destacadoIdx = (i + catalogoComprar.length) % catalogoComprar.length;
+  const j = catalogoComprar[destacadoIdx];
+  D.querySelectorAll(":scope > img").forEach((img, k) => img.classList.toggle("visible", k === destacadoIdx));
+  D.querySelectorAll(".puntos button").forEach((b, k) => b.classList.toggle("activo", k === destacadoIdx));
+  const info = D.querySelector(".destacado-info");
+  info.innerHTML = `<div class="eyebrow">Destacado · ${esc(j.generos)}</div><h3>${esc(j.titulo)}</h3>
+    <p>${esc(j.descripcion || "")}</p>
+    <span class="precio-grande">${precioHtml(j)}</span>
+    ${bibliotecaIds.has(j.id) ? '<span class="etiqueta verde">En tu biblioteca</span>'
+      : `<button class="primario" data-carrito="${j.id}">${carrito.includes(j.id) ? "✓ En el carrito" : "+ Agregar al carrito"}</button>`}`;
+  info.classList.remove("cambia"); void info.offsetWidth; info.classList.add("cambia");
+  clearTimeout(destacadoTimer);
+  destacadoTimer = setTimeout(() => mostrarDestacado(destacadoIdx + 1), 7000);
+}
+
+D.addEventListener("click", (e) => {
+  if (e.target.dataset.punto) { mostrarDestacado(Number(e.target.dataset.punto)); return; }
+  const id = Number(e.target.dataset.carrito);
+  if (id) { alternarCarrito(id); mostrarDestacado(destacadoIdx); }
+});
 
 C.jugador.onchange = () => { carrito = []; C.resultado.innerHTML = ""; intentar(cargarJugador); };
 
-C.catalogo.addEventListener("change", (e) => {
-  const id = Number(e.target.dataset.carrito);
-  if (!id) return;
-  carrito = e.target.checked ? [...carrito, id] : carrito.filter(x => x !== id);
-  pintarCarrito();
-});
-
 C.catalogo.addEventListener("click", (e) => {
+  const paraCarrito = Number(e.target.dataset.carrito);
+  if (paraCarrito) { alternarCarrito(paraCarrito); return; }
   const id = e.target.dataset.deseo;
   if (!id) return;
   intentar(async () => {
@@ -232,7 +359,17 @@ document.getElementById("c-deseos").addEventListener("click", (e) => {
   });
 });
 
-document.getElementById("c-vaciar").onclick = () => { carrito = []; pintarCatalogoComprar(); };
+C.carrito.addEventListener("click", (e) => {
+  const id = Number(e.target.dataset.quitar);
+  if (id) alternarCarrito(id);
+});
+
+document.getElementById("c-vaciar").onclick = () => { carrito = []; marcarTarjetas(); pintarCarrito(); };
+
+/** Repite una animación CSS de una sola vez (sacudida si falla, destello si sale bien). */
+function animar(el, clase) {
+  el.classList.remove("fallo", "exito"); void el.offsetWidth; el.classList.add(clase);
+}
 
 /** POST /compras: todo o nada. Si falla se muestra el mensaje de la API y se recargan los datos. */
 document.getElementById("c-comprar").onclick = () => intentar(async () => {
@@ -244,8 +381,10 @@ document.getElementById("c-comprar").onclick = () => intentar(async () => {
     C.resultado.innerHTML = "<b>Compras creadas:</b><ul>" +
       r.compras.map(c => `<li>#${c.id} ${esc(c.videojuego)} — ${dinero(c.monto)}</li>`).join("") + "</ul>";
     carrito = [];
+    animar(document.getElementById("c-panel"), "exito");
   } catch (e) {
     mostrarError(e);
+    animar(document.getElementById("c-panel"), "fallo");
     C.resultado.innerHTML = `<span class="etiqueta roja">No se registró ninguna compra</span>
       <p class="ayuda">La transacción se deshizo completa: el saldo y la biblioteca quedan como estaban.</p>`;
   }
@@ -296,8 +435,10 @@ async function buscarCatalogo() {
   if (texto) p.set("texto", texto);
   if (genero) p.set("generoId", genero);
   if (precio) p.set("precioMax", precio);
-  tabla(document.getElementById("b-resultados"), columnasCatalogo,
-        await api("GET", "/catalogo/buscar?" + p), "Ningún juego cumple los filtros");
+  const juegos = await api("GET", "/catalogo/buscar?" + p);
+  document.getElementById("b-resultados").innerHTML = juegos.length
+    ? juegos.map((j, i) => tarjeta(j, i)).join("")
+    : '<div class="estante-vacio">Ningún juego cumple los filtros</div>';
 }
 
 cargadores.catalogo = () => intentar(async () => {
@@ -307,13 +448,12 @@ cargadores.catalogo = () => intentar(async () => {
   sel.innerHTML = '<option value="">Todos</option>' + generos.map(g => `<option value="${g.id}">${esc(g.nombre)}</option>`).join("");
   sel.value = actual;
   await buscarCatalogo();
-  tabla(document.getElementById("b-top"), [
-    { t: "#", v: t => t.posicion, num: true },
-    { t: "Juego", v: t => t.titulo },
-    { t: "Estudio", v: t => t.desarrollador },
-    { t: "Copias", v: t => t.copiasVendidas, num: true },
-    { t: "Ingresos", v: t => dinero(t.ingresos), num: true },
-  ], await api("GET", "/catalogo/top-vendidos?limite=10"));
+  const top = await api("GET", "/catalogo/top-vendidos?limite=10");
+  document.getElementById("b-top").innerHTML = top.length
+    ? top.map((t, i) => `<div class="fila-rank" style="--i:${i}"><span class="pos">${t.posicion}</span>${imgPortada(t.titulo)}
+        <span class="t">${esc(t.titulo)}<small>${esc(t.desarrollador)}</small></span>
+        <span class="cifras"><b>${t.copiasVendidas} copias</b>${dinero(t.ingresos)} en ingresos</span></div>`).join("")
+    : '<div class="estante-vacio">Sin ventas</div>';
 });
 document.getElementById("b-form").onsubmit = (e) => { e.preventDefault(); intentar(buscarCatalogo); };
 
@@ -343,7 +483,7 @@ const ENTIDADES = {
     nota: "Crear usa el procedimiento pr_publicar_videojuego (queda en estado pendiente). Cambiar el precio dispara el trigger AFTER RN-16 (botón Historial).",
     columnas: [
       { t: "#", v: v => v.id, num: true },
-      { t: "Título", v: v => v.titulo },
+      { t: "Título", v: v => conPortada(v.titulo), html: true },
       { t: "Desarrollador", v: v => v.desarrolladorId, num: true },
       { t: "Precio", v: v => dinero(v.precio), num: true },
       { t: "Lanzamiento", v: v => fecha(v.fechaLanzamiento) },
