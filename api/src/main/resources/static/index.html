@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stanke · Tienda de videojuegos</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="barra">
+  <div class="marca">Stanke <span>tienda y distribución de videojuegos</span></div>
+  <nav id="pestanas">
+    <button data-tab="comprar" class="activa">Comprar</button>
+    <button data-tab="catalogo">Catálogo</button>
+    <button data-tab="videojuegos">Videojuegos</button>
+    <button data-tab="usuarios">Usuarios</button>
+    <button data-tab="desarrolladores">Desarrolladores</button>
+    <button data-tab="generos">Géneros</button>
+    <button data-tab="resenas">Reseñas</button>
+    <button data-tab="promociones">Promociones</button>
+    <button data-tab="reportes">Reportes</button>
+  </nav>
+</header>
+
+<!-- Mensaje de la API: éxito en verde, error en rojo con el código HTTP y el texto que devolvió la API -->
+<div id="mensaje" class="mensaje oculto" role="status" aria-live="polite">
+  <span id="mensaje-texto"></span>
+  <button id="mensaje-cerrar" title="Cerrar">×</button>
+</div>
+
+<main>
+  <!-- ============ COMPRAR: caso de uso principal ============ -->
+  <section id="tab-comprar" class="tab activa">
+    <h1>Comprar videojuegos</h1>
+    <p class="ayuda">Caso de uso principal (RF-06). Los juegos marcados se compran en <b>una sola transacción</b>
+      (<code>POST /compras</code> → <code>CALL pr_comprar_videojuegos</code>): si uno falla, no se registra ninguno.
+      El orden del carrito es el orden en que se compran.</p>
+
+    <div class="fila">
+      <label>Jugador
+        <select id="c-jugador"></select>
+      </label>
+      <div class="saldo">Saldo: <b id="c-saldo">—</b></div>
+      <label>Recargar
+        <input id="c-recarga" type="number" min="1" step="0.01" placeholder="monto" class="corto">
+      </label>
+      <button id="c-recargar" class="secundario">Recargar saldo</button>
+    </div>
+
+    <div class="dos-columnas">
+      <div>
+        <h2>Catálogo publicado</h2>
+        <table id="c-catalogo" class="tabla"></table>
+      </div>
+      <div class="carrito">
+        <h2>Carrito</h2>
+        <ol id="c-carrito"></ol>
+        <div class="total">Total estimado: <b id="c-total">0.00</b></div>
+        <button id="c-comprar" class="primario">Comprar (una transacción)</button>
+        <button id="c-vaciar" class="secundario">Vaciar</button>
+        <div id="c-resultado"></div>
+      </div>
+    </div>
+
+    <div class="dos-columnas">
+      <div>
+        <h2>Mis compras</h2>
+        <table id="c-compras" class="tabla"></table>
+      </div>
+      <div>
+        <h2>Mi biblioteca</h2>
+        <table id="c-biblioteca" class="tabla"></table>
+        <h2>Lista de deseos</h2>
+        <table id="c-deseos" class="tabla"></table>
+        <h2>Recomendados para ti</h2>
+        <table id="c-recomendaciones" class="tabla"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CATÁLOGO: búsqueda (subconsulta) y top (vista) ============ -->
+  <section id="tab-catalogo" class="tab">
+    <h1>Catálogo</h1>
+    <form id="b-form" class="fila">
+      <label>Texto <input id="b-texto" placeholder="título o estudio"></label>
+      <label>Género <select id="b-genero"></select></label>
+      <label>Precio máximo <input id="b-precio" type="number" min="0" step="0.01" class="corto"></label>
+      <button class="primario">Buscar</button>
+    </form>
+    <p class="ayuda"><code>GET /catalogo/buscar</code> → función con subconsulta <code>EXISTS</code> sobre la vista <code>v_catalogo</code>.</p>
+    <table id="b-resultados" class="tabla"></table>
+    <h2>Top 10 más vendidos</h2>
+    <p class="ayuda"><code>GET /catalogo/top-vendidos</code> → vista <code>v_top_vendidos</code>.</p>
+    <table id="b-top" class="tabla"></table>
+  </section>
+
+  <!-- ============ CRUD genéricos ============ -->
+  <section id="tab-videojuegos"     class="tab"><div class="crud" data-entidad="videojuegos"></div>
+    <div id="v-historial"></div></section>
+  <section id="tab-usuarios"        class="tab"><div class="crud" data-entidad="usuarios"></div></section>
+  <section id="tab-desarrolladores" class="tab"><div class="crud" data-entidad="desarrolladores"></div></section>
+  <section id="tab-generos"         class="tab"><div class="crud" data-entidad="generos"></div></section>
+  <section id="tab-resenas"         class="tab"><div class="crud" data-entidad="resenas"></div></section>
+  <section id="tab-promociones"     class="tab"><div class="crud" data-entidad="promociones"></div></section>
+
+  <!-- ============ REPORTES ============ -->
+  <section id="tab-reportes" class="tab">
+    <h1>Reportes</h1>
+    <h2>Ventas por desarrollador (RF-15)</h2>
+    <form id="r-form" class="fila">
+      <label>Desarrollador <select id="r-dev"></select></label>
+      <label>Desde <input id="r-desde" type="date"></label>
+      <label>Hasta <input id="r-hasta" type="date"></label>
+      <button class="primario">Generar</button>
+    </form>
+    <table id="r-ventas" class="tabla"></table>
+    <h2>Jugadores que gastan más que el promedio</h2>
+    <p class="ayuda"><code>GET /usuarios/top-compradores</code> → subconsulta en el FROM y en el WHERE.</p>
+    <table id="r-top" class="tabla"></table>
+  </section>
+</main>
+
+<footer>Stanke · Bases de Datos Avanzadas · API: <code id="api-url"></code></footer>
+<script src="app.js"></script>
+</body>
+</html>

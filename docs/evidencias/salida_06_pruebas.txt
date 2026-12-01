@@ -1,0 +1,435 @@
+INSERT INTO resena (usuario_id, videojuego_id, calificacion, comentario)
+VALUES (9, 2, 6, 'Lo mejor que he jugado en mi vida.');
+psql:sql/06_pruebas.sql:16: ERROR:  el nuevo registro para la relación «resena» viola la restricción «check» «ck_resena_calificacion»
+DETALLE:  La fila que falla contiene (21, 9, 2, 6, Lo mejor que he jugado en mi vida., 2026-11-30 13:57:15.923707-05).
+UPDATE usuario SET saldo = saldo - 500 WHERE id = 10;
+psql:sql/06_pruebas.sql:19: ERROR:  el nuevo registro para la relación «usuario» viola la restricción «check» «ck_usuario_saldo»
+DETALLE:  La fila que falla contiene (10, Sofía Martínez Díaz, sofia.martinez@gmail.com, $2b$12$WiFxHxk8blWWCvwrQZaYKeIZNtfdOYynrUlt9cQaof9UblJA5yAje, jugador, activo, 2025-06-22 18:25:00-05, -484.70).
+INSERT INTO videojuego (desarrollador_id, titulo, precio)
+VALUES (1, 'Pixel Dungeon Tactics II', -5.00);
+psql:sql/06_pruebas.sql:23: ERROR:  el nuevo registro para la relación «videojuego» viola la restricción «check» «ck_videojuego_precio»
+DETALLE:  La fila que falla contiene (12, 1, Pixel Dungeon Tactics II, null, -5.00, null, pendiente).
+INSERT INTO promocion (nombre, descuento, fecha_inicio, fecha_fin)
+VALUES ('Liquidación total', 95, '2026-12-01', '2026-12-05');
+psql:sql/06_pruebas.sql:27: ERROR:  el nuevo registro para la relación «promocion» viola la restricción «check» «ck_promocion_descuento»
+DETALLE:  La fila que falla contiene (7, Liquidación total, 95.00, 2026-12-01 00:00:00-05, 2026-12-05 00:00:00-05).
+INSERT INTO amistad (usuario_solicita_id, usuario_recibe_id) VALUES (9, 9);
+psql:sql/06_pruebas.sql:30: ERROR:  el nuevo registro para la relación «amistad» viola la restricción «check» «ck_amistad_distintos»
+DETALLE:  La fila que falla contiene (8, 9, 9, pendiente, 2026-11-30 13:57:15.93136-05).
+INSERT INTO usuario (nombre, correo, contrasena_hash, rol)
+VALUES ('Valeria Montoya', 'valeria.montoya@gmail.com',
+        '$2b$12$bQy79C9Xn/Exh16v2uXxluyqYOMV59gt8cueaLthjJ/IEByY47j16', 'moderador');
+psql:sql/06_pruebas.sql:35: ERROR:  el nuevo registro para la relación «usuario» viola la restricción «check» «ck_usuario_rol»
+DETALLE:  La fila que falla contiene (16, Valeria Montoya, valeria.montoya@gmail.com, $2b$12$bQy79C9Xn/Exh16v2uXxluyqYOMV59gt8cueaLthjJ/IEByY47j16, moderador, activo, 2026-11-30 13:57:15.93169-05, 0.00).
+INSERT INTO videojuego (desarrollador_id, titulo, precio)
+VALUES (99, 'Reino Perdido', 19.99);
+psql:sql/06_pruebas.sql:39: ERROR:  inserción o actualización en la tabla «videojuego» viola la llave foránea «fk_videojuego_desarrollador»
+DETALLE:  La llave (desarrollador_id)=(99) no está presente en la tabla «desarrollador».
+DELETE FROM desarrollador WHERE id = 1;
+psql:sql/06_pruebas.sql:42: ERROR:  update or delete on table "desarrollador" violates RESTRICT setting of foreign key constraint "fk_videojuego_desarrollador" on table "videojuego"
+DETALLE:  Key (id)=(1) is referenced from table "videojuego".
+INSERT INTO usuario (nombre, correo, contrasena_hash, rol)
+VALUES ('Carlos Andrés Pérez', 'carlos.perez@gmail.com',
+        '$2b$12$bQy79C9Xn/Exh16v2uXxluyqYOMV59gt8cueaLthjJ/IEByY47j16', 'jugador');
+psql:sql/06_pruebas.sql:47: ERROR:  llave duplicada viola restricción de unicidad «uq_usuario_correo»
+DETALLE:  Ya existe la llave (correo)=(carlos.perez@gmail.com).
+INSERT INTO resena (usuario_id, videojuego_id, calificacion, comentario)
+VALUES (7, 1, 4, 'Lo volví a jugar y sigue siendo excelente.');
+psql:sql/06_pruebas.sql:51: ERROR:  llave duplicada viola restricción de unicidad «uq_resena_usuario_videojuego»
+DETALLE:  Ya existe la llave (usuario_id, videojuego_id)=(7, 1).
+INSERT INTO usuario (nombre, correo, rol)
+VALUES ('Valeria Montoya', 'valeria.montoya@gmail.com', 'jugador');
+psql:sql/06_pruebas.sql:55: ERROR:  el valor nulo en la columna «contrasena_hash» de la relación «usuario» viola la restricción “not-null”
+DETALLE:  La fila que falla contiene (18, Valeria Montoya, valeria.montoya@gmail.com, null, jugador, activo, 2026-11-30 13:57:15.937775-05, 0.00).
+CALL pr_publicar_videojuego(
+    5, 'Leyendas del Amazonas',
+    'Aventura de supervivencia río abajo por la selva amazónica, con fauna y comunidades reales como inspiración.',
+    27.99, '2027-03-15',
+    ARRAY[6, 5]::BIGINT[],
+    ARRAY['https://cdn.stanke.co/juegos/leyendas-del-amazonas/portada.jpg',
+          'https://cdn.stanke.co/juegos/leyendas-del-amazonas/rio.jpg'],
+    NULL);
+psql:sql/06_pruebas.sql:70: NOTICE:  Videojuego 14 "Leyendas del Amazonas" registrado en estado pendiente con 2 género(s) y 2 imagen(es)
+ p_videojuego_id 
+-----------------
+              14
+(1 fila)
+
+SELECT v.id, v.titulo, v.precio, v.estado, d.nombre AS desarrollador
+  FROM videojuego v JOIN desarrollador d ON d.id = v.desarrollador_id
+ WHERE v.titulo = 'Leyendas del Amazonas';
+ id |        titulo         | precio |  estado   | desarrollador 
+----+-----------------------+--------+-----------+---------------
+ 14 | Leyendas del Amazonas |  27.99 | pendiente | Nebula Soft
+(1 fila)
+
+SELECT vg.videojuego_id, g.nombre AS genero
+  FROM videojuego_genero vg JOIN genero g ON g.id = vg.genero_id
+ WHERE vg.videojuego_id = (SELECT id FROM videojuego WHERE titulo = 'Leyendas del Amazonas');
+ videojuego_id |  genero  
+---------------+----------
+            14 | Indie
+            14 | Aventura
+(2 filas)
+
+SELECT videojuego_id, orden, url FROM imagen_videojuego
+ WHERE videojuego_id = (SELECT id FROM videojuego WHERE titulo = 'Leyendas del Amazonas')
+ ORDER BY orden;
+ videojuego_id | orden |                              url                               
+---------------+-------+----------------------------------------------------------------
+            14 |     1 | https://cdn.stanke.co/juegos/leyendas-del-amazonas/portada.jpg
+            14 |     2 | https://cdn.stanke.co/juegos/leyendas-del-amazonas/rio.jpg
+(2 filas)
+
+CALL pr_publicar_videojuego(5, 'Ríos de Fuego', 'Plataformas en volcanes activos.',
+                            15.99, '2027-05-01', ARRAY[6, 99]::BIGINT[], NULL, NULL);
+psql:sql/06_pruebas.sql:86: ERROR:  El género 99 no existe
+CONTEXTO:  función PL/pgSQL pr_publicar_videojuego(bigint,character varying,text,numeric,date,bigint[],text[],bigint) en la línea 43 en RAISE
+CALL pr_publicar_videojuego(99, 'Ríos de Fuego', 'Plataformas en volcanes activos.',
+                            15.99, '2027-05-01', ARRAY[6]::BIGINT[], NULL, NULL);
+psql:sql/06_pruebas.sql:90: ERROR:  El desarrollador 99 no existe
+CONTEXTO:  función PL/pgSQL pr_publicar_videojuego(bigint,character varying,text,numeric,date,bigint[],text[],bigint) en la línea 13 en RAISE
+CALL pr_publicar_videojuego(1, 'Chronos Odyssey', 'Remasterización.',
+                            59.99, '2027-01-01', ARRAY[2]::BIGINT[], NULL, NULL);
+psql:sql/06_pruebas.sql:94: ERROR:  El desarrollador 1 ya tiene un videojuego llamado "Chronos Odyssey"
+CONTEXTO:  función PL/pgSQL pr_publicar_videojuego(bigint,character varying,text,numeric,date,bigint[],text[],bigint) en la línea 27 en RAISE
+SELECT count(*) AS total_videojuegos FROM videojuego;
+ total_videojuegos 
+-------------------
+                12
+(1 fila)
+
+UPDATE videojuego SET estado = 'publicado' WHERE titulo = 'Leyendas del Amazonas';
+UPDATE 1
+UPDATE videojuego SET precio = 24.99 WHERE titulo = 'Leyendas del Amazonas';
+UPDATE 1
+SELECT h.id, h.videojuego_id, v.titulo, h.precio_anterior, h.precio_nuevo, h.fecha_cambio
+  FROM historial_precio h JOIN videojuego v ON v.id = h.videojuego_id
+ WHERE v.titulo = 'Leyendas del Amazonas';
+ id | videojuego_id |        titulo         | precio_anterior | precio_nuevo |         fecha_cambio          
+----+---------------+-----------------------+-----------------+--------------+-------------------------------
+  7 |            14 | Leyendas del Amazonas |           27.99 |        24.99 | 2026-11-30 13:57:15.948734-05
+(1 fila)
+
+UPDATE videojuego SET precio = 24.99, descripcion = descripcion WHERE titulo = 'Leyendas del Amazonas';
+UPDATE 1
+SELECT count(*) AS cambios_de_precio
+  FROM historial_precio h JOIN videojuego v ON v.id = h.videojuego_id
+ WHERE v.titulo = 'Leyendas del Amazonas';
+ cambios_de_precio 
+-------------------
+                 1
+(1 fila)
+
+CALL pr_crear_promocion('Oferta Relámpago Stanke', 30, now(), now() + INTERVAL '7 days',
+                        ARRAY[8, 9]::BIGINT[], NULL);
+psql:sql/06_pruebas.sql:127: NOTICE:  Promoción 8 "Oferta Relámpago Stanke" creada con 30 % de descuento para 2 videojuego(s)
+ p_promocion_id 
+----------------
+              8
+(1 fila)
+
+SELECT p.id, p.nombre, p.descuento, v.titulo
+  FROM promocion p
+  JOIN promocion_videojuego pv ON pv.promocion_id = p.id
+  JOIN videojuego v ON v.id = pv.videojuego_id
+ WHERE p.nombre = 'Oferta Relámpago Stanke';
+ id |         nombre          | descuento |        titulo        
+----+-------------------------+-----------+----------------------
+  8 | Oferta Relámpago Stanke |     30.00 | Turbo Drift Legends
+  8 | Oferta Relámpago Stanke |     30.00 | Sombras de Cartagena
+(2 filas)
+
+CALL pr_crear_promocion('Mega descuento', 95, now(), now() + INTERVAL '3 days',
+                        ARRAY[1]::BIGINT[], NULL);
+psql:sql/06_pruebas.sql:137: ERROR:  El descuento debe estar entre 1 % y 90 %: se recibió 95
+CONTEXTO:  función PL/pgSQL pr_crear_promocion(character varying,numeric,timestamp with time zone,timestamp with time zone,bigint[],bigint) en la línea 10 en RAISE
+CALL pr_crear_promocion('Clásicos de Arena', 50, now(), now() + INTERVAL '3 days',
+                        ARRAY[2, 11]::BIGINT[], NULL);
+psql:sql/06_pruebas.sql:141: ERROR:  El videojuego 11 "Battle Arena Zero" está retirado y no puede entrar en una promoción
+CONTEXTO:  función PL/pgSQL pr_crear_promocion(character varying,numeric,timestamp with time zone,timestamp with time zone,bigint[],bigint) en la línea 43 en RAISE
+CALL pr_crear_promocion('Semana Retro', 20, '2026-12-10', '2026-12-01',
+                        ARRAY[6]::BIGINT[], NULL);
+psql:sql/06_pruebas.sql:145: ERROR:  La fecha de fin (2026-12-01 00:00:00-05) debe ser posterior a la fecha de inicio (2026-12-10 00:00:00-05)
+CONTEXTO:  función PL/pgSQL pr_crear_promocion(character varying,numeric,timestamp with time zone,timestamp with time zone,bigint[],bigint) en la línea 16 en RAISE
+SELECT id, nombre, saldo FROM usuario WHERE id = 11;
+ id |       nombre        | saldo 
+----+---------------------+-------
+ 11 | Daniel Herrera Cruz | 60.00
+(1 fila)
+
+SELECT usuario_id, videojuego_id FROM lista_deseos WHERE usuario_id = 11;
+ usuario_id | videojuego_id 
+------------+---------------
+         11 |             9
+(1 fila)
+
+CALL pr_comprar_videojuego(11, 9, NULL);
+psql:sql/06_pruebas.sql:158: NOTICE:  Compra 31 registrada: "Sombras de Cartagena" por 24.49 (descuento 30.00 %); saldo restante 35.51
+ p_compra_id 
+-------------
+          31
+(1 fila)
+
+SELECT id, nombre, saldo FROM usuario WHERE id = 11;
+ id |       nombre        | saldo 
+----+---------------------+-------
+ 11 | Daniel Herrera Cruz | 35.51
+(1 fila)
+
+SELECT id, usuario_id, videojuego_id, monto, estado FROM compra WHERE usuario_id = 11 AND videojuego_id = 9;
+ id | usuario_id | videojuego_id | monto |   estado   
+----+------------+---------------+-------+------------
+ 31 |         11 |             9 | 24.49 | completada
+(1 fila)
+
+SELECT usuario_id, videojuego_id, fecha_adquisicion FROM biblioteca WHERE usuario_id = 11 AND videojuego_id = 9;
+ usuario_id | videojuego_id |       fecha_adquisicion       
+------------+---------------+-------------------------------
+         11 |             9 | 2026-11-30 13:57:15.957879-05
+(1 fila)
+
+SELECT count(*) AS sigue_en_lista_deseos FROM lista_deseos WHERE usuario_id = 11 AND videojuego_id = 9;
+ sigue_en_lista_deseos 
+-----------------------
+                     0
+(1 fila)
+
+CALL pr_comprar_videojuego(13, 1, NULL);
+psql:sql/06_pruebas.sql:166: ERROR:  Saldo insuficiente: el usuario 13 tiene 5.25 y "Chronos Odyssey" cuesta 20.00
+CONTEXTO:  función PL/pgSQL pr_comprar_videojuego(bigint,bigint,bigint) en la línea 59 en RAISE
+CALL pr_comprar_videojuego(9, 10, NULL);
+psql:sql/06_pruebas.sql:169: ERROR:  El videojuego "Mechs of Titan" no está a la venta: su estado es pendiente
+CONTEXTO:  función PL/pgSQL pr_comprar_videojuego(bigint,bigint,bigint) en la línea 41 en RAISE
+CALL pr_comprar_videojuego(7, 1, NULL);
+psql:sql/06_pruebas.sql:172: ERROR:  El usuario 7 ya tiene "Chronos Odyssey" en su biblioteca
+CONTEXTO:  función PL/pgSQL pr_comprar_videojuego(bigint,bigint,bigint) en la línea 46 en RAISE
+CALL pr_comprar_videojuego(14, 3, NULL);
+psql:sql/06_pruebas.sql:175: ERROR:  La cuenta del usuario 14 está suspendida: no puede comprar videojuegos
+CONTEXTO:  función PL/pgSQL pr_comprar_videojuego(bigint,bigint,bigint) en la línea 27 en RAISE
+SELECT id, nombre, saldo FROM usuario WHERE id = 13;
+ id |         nombre         | saldo 
+----+------------------------+-------
+ 13 | Mateo Salazar Quintero |  5.25
+(1 fila)
+
+CALL pr_reembolsar_compra(11, 31);
+psql:sql/06_pruebas.sql:186: NOTICE:  Compra 31 reembolsada: se devolvieron 24.49 al usuario 11
+CALL
+SELECT id, nombre, saldo FROM usuario WHERE id = 11;
+ id |       nombre        | saldo 
+----+---------------------+-------
+ 11 | Daniel Herrera Cruz | 60.00
+(1 fila)
+
+SELECT id, videojuego_id, monto, estado FROM compra WHERE id = 31;
+ id | videojuego_id | monto |   estado    
+----+---------------+-------+-------------
+ 31 |             9 | 24.49 | reembolsada
+(1 fila)
+
+SELECT count(*) AS sigue_en_biblioteca FROM biblioteca WHERE usuario_id = 11 AND videojuego_id = 9;
+ sigue_en_biblioteca 
+---------------------
+                   0
+(1 fila)
+
+CALL pr_reembolsar_compra(11, 31);
+psql:sql/06_pruebas.sql:193: ERROR:  La compra 31 ya fue reembolsada
+CONTEXTO:  función PL/pgSQL pr_reembolsar_compra(bigint,bigint) en la línea 29 en RAISE
+CALL pr_reembolsar_compra(7, 1);
+psql:sql/06_pruebas.sql:196: ERROR:  La compra 1 se hizo el 2025-12-02 y ya pasaron más de 14 días: no se puede reembolsar
+CONTEXTO:  función PL/pgSQL pr_reembolsar_compra(bigint,bigint) en la línea 32 en RAISE
+CALL pr_reembolsar_compra(7, 3);
+psql:sql/06_pruebas.sql:199: ERROR:  La compra 3 no pertenece al usuario 7
+CONTEXTO:  función PL/pgSQL pr_reembolsar_compra(bigint,bigint) en la línea 26 en RAISE
+SELECT * FROM fn_reporte_ventas_desarrollador(1, '2026-01-01', '2026-12-31');
+ videojuego_id |        titulo         | copias_vendidas | copias_reembolsadas | ingresos 
+---------------+-----------------------+-----------------+---------------------+----------
+             1 | Chronos Odyssey       |               5 |                   0 |   191.95
+             6 | Pixel Dungeon Tactics |               3 |                   0 |    26.47
+(2 filas)
+
+SELECT * FROM fn_reporte_ventas_desarrollador(5, '2025-01-01', '2026-12-31');
+ videojuego_id |        titulo         | copias_vendidas | copias_reembolsadas | ingresos 
+---------------+-----------------------+-----------------+---------------------+----------
+             5 | Echoes of the Deep    |               4 |                   1 |    72.46
+            14 | Leyendas del Amazonas |               0 |                   0 |     0.00
+             9 | Sombras de Cartagena  |               0 |                   1 |     0.00
+(3 filas)
+
+SELECT * FROM fn_reporte_ventas_desarrollador(99, '2026-01-01', '2026-12-31');
+psql:sql/06_pruebas.sql:213: ERROR:  El desarrollador 99 no existe
+CONTEXTO:  función PL/pgSQL fn_reporte_ventas_desarrollador(bigint,date,date) en la línea 4 en RAISE
+SELECT * FROM fn_reporte_ventas_desarrollador(1, '2026-12-31', '2026-01-01');
+psql:sql/06_pruebas.sql:216: ERROR:  Periodo inválido: la fecha final (2026-01-01) es anterior a la inicial (2026-12-31)
+CONTEXTO:  función PL/pgSQL fn_reporte_ventas_desarrollador(bigint,date,date) en la línea 10 en RAISE
+INSERT INTO compra (usuario_id, videojuego_id, monto) VALUES (8, 11, 0.00);
+psql:sql/06_pruebas.sql:224: ERROR:  No se puede comprar "Battle Arena Zero" (videojuego 11): su estado es retirado y solo se venden videojuegos publicados
+CONTEXTO:  función PL/pgSQL fn_rn12_compra_solo_publicados() en la línea 12 en RAISE
+INSERT INTO compra (usuario_id, videojuego_id, monto) VALUES (7, 1, 39.99);
+psql:sql/06_pruebas.sql:227: ERROR:  El usuario 7 ya tiene el videojuego 1 en su biblioteca: no puede comprarlo de nuevo
+CONTEXTO:  función PL/pgSQL fn_rn13_compra_no_duplicada() en la línea 7 en RAISE
+INSERT INTO resena (usuario_id, videojuego_id, calificacion, comentario)
+VALUES (13, 1, 4, 'Me gustó mucho la historia.');
+psql:sql/06_pruebas.sql:231: ERROR:  El usuario 13 no puede reseñar el videojuego 1 porque no está en su biblioteca
+CONTEXTO:  función PL/pgSQL fn_rn15_resena_solo_propios() en la línea 7 en RAISE
+INSERT INTO compra (usuario_id, videojuego_id, monto) VALUES (15, 3, 14.99);
+INSERT 0 1
+SELECT usuario_id, videojuego_id, fecha_adquisicion FROM biblioteca WHERE usuario_id = 15 AND videojuego_id = 3;
+ usuario_id | videojuego_id |       fecha_adquisicion       
+------------+---------------+-------------------------------
+         15 |             3 | 2026-11-30 13:57:15.972539-05
+(1 fila)
+
+SELECT id, nombre, saldo FROM usuario WHERE id = 7;
+ id |       nombre       | saldo 
+----+--------------------+-------
+  7 | Carlos Pérez Rojas | 85.50
+(1 fila)
+
+BEGIN;
+BEGIN
+UPDATE usuario SET saldo = saldo - 39.99 WHERE id = 7;
+UPDATE 1
+INSERT INTO compra (usuario_id, videojuego_id, monto) VALUES (7, 1, 39.99);
+psql:sql/06_pruebas.sql:248: ERROR:  El usuario 7 ya tiene el videojuego 1 en su biblioteca: no puede comprarlo de nuevo
+CONTEXTO:  función PL/pgSQL fn_rn13_compra_no_duplicada() en la línea 7 en RAISE
+ROLLBACK;
+ROLLBACK
+SELECT id, nombre, saldo FROM usuario WHERE id = 7;
+ id |       nombre       | saldo 
+----+--------------------+-------
+  7 | Carlos Pérez Rojas | 85.50
+(1 fila)
+
+SELECT id, nombre, saldo FROM usuario WHERE id = 9;
+ id |        nombre        | saldo  
+----+----------------------+--------
+  9 | Luis Fernando Torres | 120.00
+(1 fila)
+
+CALL pr_comprar_videojuegos(9, ARRAY[7, 2]::BIGINT[], NULL);
+psql:sql/06_pruebas.sql:282: NOTICE:  Compra 36 registrada: "Granja del Valle Andino" por 12.99 (descuento 0 %); saldo restante 107.01
+psql:sql/06_pruebas.sql:282: ERROR:  El usuario 9 ya tiene "Neon Cyberpunk Runner" en su biblioteca
+CONTEXTO:  función PL/pgSQL pr_comprar_videojuego(bigint,bigint,bigint) en la línea 46 en RAISE
+sentencia SQL: «CALL pr_comprar_videojuego(p_usuario_id, v_juego, v_compra)»
+función PL/pgSQL pr_comprar_videojuegos(bigint,bigint[],bigint[]) en la línea 21 en CALL
+SELECT id, nombre, saldo FROM usuario WHERE id = 9;
+ id |        nombre        | saldo  
+----+----------------------+--------
+  9 | Luis Fernando Torres | 120.00
+(1 fila)
+
+SELECT count(*) AS juego7_en_biblioteca FROM biblioteca WHERE usuario_id = 9 AND videojuego_id = 7;
+ juego7_en_biblioteca 
+----------------------
+                    0
+(1 fila)
+
+CALL pr_comprar_videojuegos(9, ARRAY[7, 5]::BIGINT[], NULL);
+psql:sql/06_pruebas.sql:289: NOTICE:  Compra 37 registrada: "Granja del Valle Andino" por 12.99 (descuento 0 %); saldo restante 107.01
+psql:sql/06_pruebas.sql:289: NOTICE:  Compra 38 registrada: "Echoes of the Deep" por 24.99 (descuento 0 %); saldo restante 82.02
+psql:sql/06_pruebas.sql:289: NOTICE:  Carrito comprado: 2 compra(s) registradas para el usuario 9
+ p_compras 
+-----------
+ {37,38}
+(1 fila)
+
+SELECT id, videojuego, monto, estado FROM v_compras_detalle WHERE usuario_id = 9 ORDER BY id DESC LIMIT 2;
+ id |       videojuego        | monto |   estado   
+----+-------------------------+-------+------------
+ 38 | Echoes of the Deep      | 24.99 | completada
+ 37 | Granja del Valle Andino | 12.99 | completada
+(2 filas)
+
+CALL pr_comprar_videojuegos(9, ARRAY[]::BIGINT[], NULL);
+psql:sql/06_pruebas.sql:293: ERROR:  El carrito está vacío: seleccione al menos un videojuego
+CONTEXTO:  función PL/pgSQL pr_comprar_videojuegos(bigint,bigint[],bigint[]) en la línea 8 en RAISE
+CALL pr_comprar_videojuegos(9, ARRAY[8, 8]::BIGINT[], NULL);
+psql:sql/06_pruebas.sql:294: ERROR:  El carrito tiene videojuegos repetidos
+CONTEXTO:  función PL/pgSQL pr_comprar_videojuegos(bigint,bigint[],bigint[]) en la línea 11 en RAISE
+CALL pr_recargar_saldo(9, 50, NULL);
+ p_saldo 
+---------
+  132.02
+(1 fila)
+
+CALL pr_recargar_saldo(9, -10, NULL);
+psql:sql/06_pruebas.sql:298: ERROR:  El monto de la recarga debe ser mayor que 0 y máximo 1000: se recibió -10
+CONTEXTO:  función PL/pgSQL pr_recargar_saldo(bigint,numeric,numeric) en la línea 8 en RAISE
+SELECT id, titulo, generos, precio, descuento, precio_vigente, calificacion FROM v_catalogo ORDER BY id;
+ id |         titulo          |      generos      | precio | descuento | precio_vigente | calificacion 
+----+-------------------------+-------------------+--------+-----------+----------------+--------------
+  1 | Chronos Odyssey         | Aventura, RPG     |  39.99 |     50.00 |          20.00 |         4.25
+  2 | Neon Cyberpunk Runner   | Acción, Carreras  |  19.99 |         0 |          19.99 |         4.00
+  3 | The Last Alchemist      | Aventura, Indie   |  14.99 |     25.00 |          11.24 |         3.50
+  4 | Galactic Wars Online    | Estrategia        |  49.99 |     50.00 |          25.00 |         4.00
+  5 | Echoes of the Deep      | Aventura, Terror  |  24.99 |         0 |          24.99 |         4.50
+  6 | Pixel Dungeon Tactics   | Estrategia, Indie |   9.99 |         0 |           9.99 |         4.67
+  7 | Granja del Valle Andino | Indie, Simulación |  12.99 |         0 |          12.99 |         4.50
+  8 | Turbo Drift Legends     | Carreras          |  29.99 |     30.00 |          20.99 |         3.00
+  9 | Sombras de Cartagena    | Acción, Aventura  |  34.99 |     30.00 |          24.49 |             
+ 10 | Mechs of Titan          | Acción            |  44.99 |         0 |          44.99 |             
+ 11 | Battle Arena Zero       | Acción            |   0.00 |         0 |           0.00 |         2.00
+ 14 | Leyendas del Amazonas   | Aventura, Indie   |  24.99 |         0 |          24.99 |             
+(12 filas)
+
+SELECT * FROM v_top_vendidos ORDER BY posicion LIMIT 5;
+ posicion | videojuego_id |         titulo          |      desarrollador       | copias_vendidas | ingresos 
+----------+---------------+-------------------------+--------------------------+-----------------+----------
+        1 |             1 | Chronos Odyssey         | PixelArt Studios         |               6 |   231.94
+        2 |             5 | Echoes of the Deep      | Nebula Soft              |               5 |    97.45
+        3 |             3 | The Last Alchemist      | IndieForge Entertainment |               4 |    50.96
+        4 |             7 | Granja del Valle Andino | IndieForge Entertainment |               4 |    47.41
+        5 |             4 | Galactic Wars Online    | Apex Interactive         |               3 |   149.97
+(5 filas)
+
+SELECT * FROM v_biblioteca_jugador WHERE usuario_id = 9;
+ usuario_id | videojuego_id |         titulo          |      desarrollador       |      fecha_adquisicion       | mi_calificacion 
+------------+---------------+-------------------------+--------------------------+------------------------------+-----------------
+          9 |             6 | Pixel Dungeon Tactics   | PixelArt Studios         | 2026-02-20 20:10:00-05       |               5
+          9 |             2 | Neon Cyberpunk Runner   | CyberShark Games         | 2026-06-25 19:30:00-05       |                
+          9 |             7 | Granja del Valle Andino | IndieForge Entertainment | 2026-11-30 13:57:15.97646-05 |                
+          9 |             3 | The Last Alchemist      | IndieForge Entertainment | 2026-11-01 18:00:00-05       |                
+          9 |             4 | Galactic Wars Online    | Apex Interactive         | 2025-12-14 21:40:00-05       |               3
+          9 |             5 | Echoes of the Deep      | Nebula Soft              | 2026-11-30 13:57:15.97646-05 |                
+(6 filas)
+
+SELECT id, titulo, generos, precio_vigente FROM fn_buscar_videojuegos(NULL, 1, 30);
+ id |        titulo         |     generos      | precio_vigente 
+----+-----------------------+------------------+----------------
+  2 | Neon Cyberpunk Runner | Acción, Carreras |          19.99
+  9 | Sombras de Cartagena  | Acción, Aventura |          24.49
+(2 filas)
+
+SELECT id, titulo, generos FROM fn_recomendaciones(9);
+ id |        titulo         |     generos      
+----+-----------------------+------------------
+  1 | Chronos Odyssey       | Aventura, RPG
+  8 | Turbo Drift Legends   | Carreras
+ 14 | Leyendas del Amazonas | Aventura, Indie
+  9 | Sombras de Cartagena  | Acción, Aventura
+(4 filas)
+
+SELECT * FROM fn_jugadores_sobre_promedio();
+ usuario_id |         nombre         | compras | total_gastado | promedio_general 
+------------+------------------------+---------+---------------+------------------
+          7 | Carlos Pérez Rojas     |       5 |        128.96 |            78.68
+          9 | Luis Fernando Torres   |       6 |        125.19 |            78.68
+         13 | Mateo Salazar Quintero |       3 |         94.97 |            78.68
+          8 | Ana María Gómez        |       3 |         84.97 |            78.68
+(4 filas)
+
+SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND indexname LIKE 'ix_%' ORDER BY 1;
+          indexname          
+-----------------------------
+ ix_compra_usuario
+ ix_compra_videojuego_fecha
+ ix_historial_precio_vj
+ ix_promocion_videojuego_vj
+ ix_resena_videojuego
+ ix_videojuego_desarrollador
+ ix_videojuego_genero_genero
+(7 filas)
+
