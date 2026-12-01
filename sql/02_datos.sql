@@ -18,11 +18,11 @@
 -- ---------------------------------------------------------------------
 INSERT INTO usuario (nombre, correo, contrasena_hash, rol, estado, fecha_registro, saldo) VALUES
 ('Laura Castaño Méndez',     'laura.castano@stanke.co',        '$2b$12$bQy79C9Xn/Exh16v2uXxluyqYOMV59gt8cueaLthjJ/IEByY47j16', 'administrador', 'activo',     '2025-01-10 08:00:00-05',   0.00), -- 1
-('PixelArt Studios',         'contacto@pixelartstudios.es',    '$2b$12$Ss53iqnK7dUMd0qXLNa.6OAxFkRRcXPK5.Juk5FzVFB0659MkWRQy', 'desarrollador', 'activo',     '2025-01-20 10:15:00-05',   0.00), -- 2
-('CyberShark Games',         'info@cybersharkgames.com',       '$2b$12$wcz5xWUDD2qgEipXSZHeLOC8jI/L8/Xoex.qFkTzmiN9/Ec6vN3MG', 'desarrollador', 'activo',     '2025-02-03 14:40:00-05',   0.00), -- 3
-('IndieForge Entertainment', 'soporte@indieforge.com.ar',      '$2b$12$UTDI3iq6FTl68OXoQceNqOdmoJg4cqqBgoG61iGjxVhn4IAD.0xs2', 'desarrollador', 'activo',     '2025-02-17 09:05:00-05',   0.00), -- 4
-('Apex Interactive',         'contacto@apexinteractive.mx',    '$2b$12$OH51nTT4m0yxnUsWt22cYOUmG/JA3Wl0bnRsCwzjVAWsgiQn.uzwK', 'desarrollador', 'activo',     '2025-03-05 11:30:00-05',   0.00), -- 5
-('Nebula Soft',              'hola@nebulasoft.co',             '$2b$12$8uB6fnltkFQUAH8lUmHUHO2sBMbDiURO946OwZmKXiq.cQcSFl6mq', 'desarrollador', 'activo',     '2025-03-21 16:20:00-05',   0.00), -- 6
+('FromSoftware',             'fromsoftware@socios.stanke.co',    '$2b$12$Ss53iqnK7dUMd0qXLNa.6OAxFkRRcXPK5.Juk5FzVFB0659MkWRQy', 'desarrollador', 'activo',     '2025-01-20 10:15:00-05',   0.00), -- 2
+('Valve',                    'valve@socios.stanke.co',         '$2b$12$wcz5xWUDD2qgEipXSZHeLOC8jI/L8/Xoex.qFkTzmiN9/Ec6vN3MG', 'desarrollador', 'activo',     '2025-02-03 14:40:00-05',   0.00), -- 3
+('Klei Entertainment',       'klei@socios.stanke.co',          '$2b$12$UTDI3iq6FTl68OXoQceNqOdmoJg4cqqBgoG61iGjxVhn4IAD.0xs2', 'desarrollador', 'activo',     '2025-02-17 09:05:00-05',   0.00), -- 4
+('Paradox Interactive',      'paradox@socios.stanke.co',       '$2b$12$OH51nTT4m0yxnUsWt22cYOUmG/JA3Wl0bnRsCwzjVAWsgiQn.uzwK', 'desarrollador', 'activo',     '2025-03-05 11:30:00-05',   0.00), -- 5
+('Capcom',                   'capcom@socios.stanke.co',        '$2b$12$8uB6fnltkFQUAH8lUmHUHO2sBMbDiURO946OwZmKXiq.cQcSFl6mq', 'desarrollador', 'activo',     '2025-03-21 16:20:00-05',   0.00), -- 6
 ('Carlos Pérez Rojas',       'carlos.perez@gmail.com',         '$2b$12$iGQbk5kfOUrvOjTlLEinXuJG4l7js3QpdxJXjJBXRKm/6Uns4Isoa', 'jugador',       'activo',     '2025-04-02 19:10:00-05',  85.50), -- 7
 ('Ana María Gómez',          'anamaria.gomez@hotmail.com',     '$2b$12$f0hS0h8IpbuG4oBYLXsV9esnar1JFqzciVWUwsaXFkh35VpkewZyy', 'jugador',       'activo',     '2025-04-15 20:45:00-05',  42.00), -- 8
 ('Luis Fernando Torres',     'lf.torres@outlook.com',          '$2b$12$m7OXWitMzO34s9SGB1mbrOdLUsrGqjdMdVLZ.LKti5y/lHsQ5.70K', 'jugador',       'activo',     '2025-05-09 12:00:00-05', 120.00), -- 9
@@ -37,11 +37,11 @@ INSERT INTO usuario (nombre, correo, contrasena_hash, rol, estado, fecha_registr
 -- 2. DESARROLLADOR (5): un perfil por cada cuenta con rol desarrollador
 -- ---------------------------------------------------------------------
 INSERT INTO desarrollador (usuario_id, nombre, pais, sitio_web) VALUES
-(2, 'PixelArt Studios',         'España',         'https://www.pixelartstudios.es'),       -- 1
-(3, 'CyberShark Games',         'Estados Unidos', 'https://www.cybersharkgames.com'),      -- 2
-(4, 'IndieForge Entertainment', 'Argentina',      'https://www.indieforge.com.ar'),        -- 3
-(5, 'Apex Interactive',         'México',         'https://www.apexinteractive.mx'),       -- 4
-(6, 'Nebula Soft',              'Colombia',       'https://www.nebulasoft.co');            -- 5
+(2, 'FromSoftware',             'Japón',          'https://www.fromsoftware.jp'),          -- 1
+(3, 'Valve',                    'Estados Unidos', 'https://www.valvesoftware.com'),        -- 2
+(4, 'Klei Entertainment',       'Canadá',         'https://www.klei.com'),                 -- 3
+(5, 'Paradox Interactive',      'Suecia',         'https://www.paradoxinteractive.com'),   -- 4
+(6, 'Capcom',                   'Japón',          'https://www.capcom.com');               -- 5
 
 -- ---------------------------------------------------------------------
 -- 3. GENERO (8)
@@ -58,61 +58,72 @@ INSERT INTO genero (nombre, descripcion) VALUES
 
 -- ---------------------------------------------------------------------
 -- 4. VIDEOJUEGO (11): 9 publicados, 1 pendiente y 1 retirado
+--    Juegos reales de Steam (títulos, descripciones y fechas de
+--    lanzamiento); los precios son los de la tienda Stanke.
 -- ---------------------------------------------------------------------
 INSERT INTO videojuego (desarrollador_id, titulo, descripcion, precio, fecha_lanzamiento, estado) VALUES
-(1, 'Chronos Odyssey',         'RPG de acción ambientado en un mundo que se desmorona por anomalías temporales.',               39.99, '2024-05-12', 'publicado'), -- 1
-(2, 'Neon Cyberpunk Runner',   'Carreras y parkour a toda velocidad en una ciudad distópica iluminada por neón.',               19.99, '2025-01-15', 'publicado'), -- 2
-(3, 'The Last Alchemist',      'Aventura de puzles y alquimia en mazmorras antiguas.',                                           14.99, '2023-11-20', 'publicado'), -- 3
-(4, 'Galactic Wars Online',    'Estrategia espacial multijugador con comercio y diplomacia entre facciones.',                   49.99, '2025-06-10', 'publicado'), -- 4
-(5, 'Echoes of the Deep',      'Terror psicológico en una estación de investigación en el fondo del océano.',                   24.99, '2025-09-05', 'publicado'), -- 5
-(1, 'Pixel Dungeon Tactics',   'Estrategia por turnos con estética de 16 bits y combates tácticos.',                              9.99, '2026-02-14', 'publicado'), -- 6
-(3, 'Granja del Valle Andino', 'Simulador de granja en las montañas andinas: cultivos, ganado y mercados de pueblo.',           12.99, '2025-10-01', 'publicado'), -- 7
-(2, 'Turbo Drift Legends',     'Carreras de derrape en circuitos urbanos de todo el mundo.',                                     29.99, '2026-04-20', 'publicado'), -- 8
-(5, 'Sombras de Cartagena',    'Aventura de acción y sigilo en la Cartagena colonial, entre piratas y contrabandistas.',         34.99, '2026-08-28', 'publicado'), -- 9
-(4, 'Mechs of Titan',          'Combate de robots gigantes en las lunas de Saturno. En revisión antes de su publicación.',       44.99, '2026-12-01', 'pendiente'), -- 10
-(2, 'Battle Arena Zero',       'Arena de combate gratuita por equipos. Retirada del catálogo por cierre de sus servidores.',     0.00, '2025-03-01', 'retirado');  -- 11
+(1, 'ELDEN RING',             'Explora las Tierras Intermedias, un vasto mundo de fantasía oscura lleno de mazmorras, jefes colosales y secretos. Combate cuerpo a cuerpo exigente, magia y libertad total para construir tu personaje.', 39.99, '2022-02-25', 'publicado'), -- 1
+(2, 'Portal 2',               'Resuelve rompecabezas físicos con una pistola de portales en un laboratorio controlado por una IA sarcástica. Incluye una campaña cooperativa para dos jugadores.',                         19.99, '2011-04-18', 'publicado'), -- 2
+(3, 'Don''t Starve Together', 'Sobrevive en un mundo extraño y peligroso con estética de cuento gótico. Recolecta, cocina, gestiona la cordura y prepárate para inviernos crueles junto a otros jugadores.',               14.99, '2016-04-21', 'publicado'), -- 3
+(4, 'Stellaris',              'Explora una galaxia llena de maravillas, crea tu propia especie alienígena y gobierna un imperio interestelar con diplomacia, investigación y guerra espacial.',                             49.99, '2016-05-09', 'publicado'), -- 4
+(5, 'Resident Evil 2',        'Leon y Claire intentan escapar de Raccoon City durante un brote zombi. Survival horror con munición escasa, puzles en la comisaría y la persecución implacable del Tyrant.',                24.99, '2019-01-25', 'publicado'), -- 5
+(1, 'DARK SOULS III',         'Un reino en ruinas al borde del fin del mundo. Enfrenta enemigos y jefes implacables donde cada muerte enseña algo. Combate táctico basado en la resistencia y el aprendizaje de patrones.',  9.99, '2016-04-11', 'publicado'), -- 6
+(3, 'Oxygen Not Included',    'Gestiona una colonia espacial dentro de un asteroide. Controla el oxígeno, la temperatura, los gases y los líquidos con sistemas físicos detallados para mantener vivos a tus duplicantes.',  12.99, '2019-07-30', 'publicado'), -- 7
+(2, 'Half-Life 2',            'Gordon Freeman lucha contra el régimen alienígena de la Alianza en Ciudad 17. Shooter narrativo con puzles basados en física y la famosa pistola de gravedad.',                           29.99, '2004-11-16', 'publicado'), -- 8
+(5, 'Monster Hunter: World',  'Caza monstruos gigantescos en ecosistemas vivos. Estudia a cada criatura, prepara tu equipo con sus materiales y combate en grupo con armas pesadas y combos.',                           34.99, '2018-08-09', 'publicado'), -- 9
+(4, 'Crusader Kings III',     'Dirige una dinastía medieval a lo largo de generaciones. Intrigas, matrimonios, herencias, traiciones y guerras. En revisión antes de su publicación en Stanke.',                            44.99, '2020-09-01', 'pendiente'), -- 10
+(2, 'Dota 2',                 'MOBA gratuito de dos equipos de cinco héroes. Retirado del catálogo de Stanke: ahora se distribuye solo en la tienda de Valve.',                                                            0.00, '2013-07-09', 'retirado');  -- 11
 
 -- ---------------------------------------------------------------------
 -- 5. VIDEOJUEGO_GENERO (18): todo videojuego tiene al menos un género
 -- ---------------------------------------------------------------------
 INSERT INTO videojuego_genero (videojuego_id, genero_id) VALUES
-(1, 2), (1, 6),      -- Chronos Odyssey: RPG, Aventura
-(2, 1), (2, 7),      -- Neon Cyberpunk Runner: Acción, Carreras
-(3, 5), (3, 6),      -- The Last Alchemist: Indie, Aventura
-(4, 3),              -- Galactic Wars Online: Estrategia
-(5, 4), (5, 6),      -- Echoes of the Deep: Terror, Aventura
-(6, 3), (6, 5),      -- Pixel Dungeon Tactics: Estrategia, Indie
-(7, 8), (7, 5),      -- Granja del Valle Andino: Simulación, Indie
-(8, 7),              -- Turbo Drift Legends: Carreras
-(9, 6), (9, 1),      -- Sombras de Cartagena: Aventura, Acción
-(10, 1),             -- Mechs of Titan: Acción
-(11, 1);             -- Battle Arena Zero: Acción
+(1, 2), (1, 6),      -- ELDEN RING: RPG, Aventura
+(2, 6), (2, 1),      -- Portal 2: Aventura, Acción
+(3, 5), (3, 6),      -- Don't Starve Together: Indie, Aventura
+(4, 3),              -- Stellaris: Estrategia
+(5, 4), (5, 6),      -- Resident Evil 2: Terror, Aventura
+(6, 2), (6, 1),      -- DARK SOULS III: RPG, Acción
+(7, 8), (7, 5),      -- Oxygen Not Included: Simulación, Indie
+(8, 1),              -- Half-Life 2: Acción
+(9, 1), (9, 2),      -- Monster Hunter: World: Acción, RPG
+(10, 3),             -- Crusader Kings III: Estrategia
+(11, 3);             -- Dota 2: Estrategia
 
 -- ---------------------------------------------------------------------
--- 6. IMAGEN_VIDEOJUEGO (14)
+-- 6. IMAGEN_VIDEOJUEGO (22): por juego, la portada (orden 1) y el banner
+--    (orden 2) publicados por Steam. La interfaz las carga en vivo.
 -- ---------------------------------------------------------------------
 INSERT INTO imagen_videojuego (videojuego_id, url, orden) VALUES
-(1,  'https://cdn.stanke.co/juegos/chronos-odyssey/portada.jpg',         1),
-(1,  'https://cdn.stanke.co/juegos/chronos-odyssey/combate.jpg',         2),
-(2,  'https://cdn.stanke.co/juegos/neon-cyberpunk-runner/portada.jpg',   1),
-(2,  'https://cdn.stanke.co/juegos/neon-cyberpunk-runner/ciudad.jpg',    2),
-(3,  'https://cdn.stanke.co/juegos/the-last-alchemist/portada.jpg',      1),
-(4,  'https://cdn.stanke.co/juegos/galactic-wars-online/portada.jpg',    1),
-(4,  'https://cdn.stanke.co/juegos/galactic-wars-online/flota.jpg',      2),
-(5,  'https://cdn.stanke.co/juegos/echoes-of-the-deep/portada.jpg',      1),
-(6,  'https://cdn.stanke.co/juegos/pixel-dungeon-tactics/portada.jpg',   1),
-(7,  'https://cdn.stanke.co/juegos/granja-del-valle-andino/portada.jpg', 1),
-(8,  'https://cdn.stanke.co/juegos/turbo-drift-legends/portada.jpg',     1),
-(9,  'https://cdn.stanke.co/juegos/sombras-de-cartagena/portada.jpg',    1),
-(10, 'https://cdn.stanke.co/juegos/mechs-of-titan/portada.jpg',          1),
-(11, 'https://cdn.stanke.co/juegos/battle-arena-zero/portada.jpg',       1);
+(1 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/1245620/header.jpg', 1),
+(1 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/1245620/library_hero.jpg', 2),
+(2 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/620/header.jpg', 1),
+(2 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/620/library_hero.jpg', 2),
+(3 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/322330/header.jpg', 1),
+(3 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/322330/library_hero.jpg', 2),
+(4 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/281990/header.jpg', 1),
+(4 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/281990/library_hero.jpg', 2),
+(5 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/883710/header.jpg', 1),
+(5 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/883710/library_hero.jpg', 2),
+(6 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/374320/header.jpg', 1),
+(6 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/374320/library_hero.jpg', 2),
+(7 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/457140/header.jpg', 1),
+(7 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/457140/library_hero.jpg', 2),
+(8 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/220/header.jpg', 1),
+(8 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/220/library_hero.jpg', 2),
+(9 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/582010/header.jpg', 1),
+(9 , 'https://shared.steamstatic.com/store_item_assets/steam/apps/582010/library_hero.jpg', 2),
+(10, 'https://shared.steamstatic.com/store_item_assets/steam/apps/1158310/header.jpg', 1),
+(10, 'https://shared.steamstatic.com/store_item_assets/steam/apps/1158310/library_hero.jpg', 2),
+(11, 'https://shared.steamstatic.com/store_item_assets/steam/apps/570/header.jpg', 1),
+(11, 'https://shared.steamstatic.com/store_item_assets/steam/apps/570/library_hero.jpg', 2);
 
 -- ---------------------------------------------------------------------
 -- 7. PROMOCION (6) y PROMOCION_VIDEOJUEGO (15)
 -- ---------------------------------------------------------------------
 INSERT INTO promocion (nombre, descuento, fecha_inicio, fecha_fin) VALUES
 ('Navidad Stanke 2025',      30.00, '2025-12-20 00:00:00-05', '2026-01-05 23:59:59-05'), -- 1
-('Fin de Semana Indie',      35.00, '2026-03-13 00:00:00-05', '2026-03-16 23:59:59-05'), -- 2
+('Fin de Semana de Clásicos', 35.00, '2026-03-13 00:00:00-05', '2026-03-16 23:59:59-05'), -- 2
 ('Rebajas de Verano 2026',   20.00, '2026-06-20 00:00:00-05', '2026-07-05 23:59:59-05'), -- 3
 ('Halloween de Terror',      40.00, '2026-10-24 00:00:00-05', '2026-11-02 23:59:59-05'), -- 4
 ('Festival de Otoño Stanke', 25.00, '2026-11-01 00:00:00-05', '2026-11-30 23:59:59-05'), -- 5
@@ -139,7 +150,7 @@ INSERT INTO historial_precio (videojuego_id, precio_anterior, precio_nuevo, fech
 
 -- ---------------------------------------------------------------------
 -- 9. COMPRA (30): tabla de mayor movimiento
---    Montos con descuento: Navidad 30 %, Indie 35 %, Verano 20 %,
+--    Montos con descuento: Navidad 30 %, Clásicos 35 %, Verano 20 %,
 --    Halloween 40 %, Otoño 25 % (ver promociones).
 -- ---------------------------------------------------------------------
 INSERT INTO compra (usuario_id, videojuego_id, fecha, monto, estado) VALUES
@@ -154,9 +165,9 @@ INSERT INTO compra (usuario_id, videojuego_id, fecha, monto, estado) VALUES
 ( 8,  5, '2026-01-25 22:00:00-05', 24.99, 'reembolsada'), --  9
 (13,  4, '2026-02-02 17:35:00-05', 49.99, 'completada'),  -- 10
 ( 9,  6, '2026-02-20 20:10:00-05',  9.99, 'completada'),  -- 11
-(10,  6, '2026-03-14 15:00:00-05',  6.49, 'completada'),  -- 12 Indie
-(11,  3, '2026-03-15 11:25:00-05',  9.74, 'completada'),  -- 13 Indie
-(12,  7, '2026-03-15 19:50:00-05',  8.44, 'completada'),  -- 14 Indie
+(10,  6, '2026-03-14 15:00:00-05',  6.49, 'completada'),  -- 12 Clásicos
+(11,  3, '2026-03-15 11:25:00-05',  9.74, 'completada'),  -- 13 Clásicos
+(12,  7, '2026-03-15 19:50:00-05',  8.44, 'completada'),  -- 14 Clásicos
 (14,  1, '2026-03-20 21:30:00-05', 39.99, 'completada'),  -- 15
 ( 7,  4, '2026-04-08 18:00:00-05', 49.99, 'completada'),  -- 16
 (13,  8, '2026-04-25 20:45:00-05', 29.99, 'completada'),  -- 17
@@ -203,26 +214,26 @@ INSERT INTO lista_deseos (usuario_id, videojuego_id, fecha_agregado) VALUES
 --     una por jugador y juego (RN-09)
 -- ---------------------------------------------------------------------
 INSERT INTO resena (usuario_id, videojuego_id, calificacion, comentario, fecha) VALUES
-( 7,  1, 5, 'Una obra maestra: la narrativa con saltos temporales está muy bien llevada.',            '2025-12-09 22:00:00-05'),
-( 7, 11, 2, 'Era divertido con amigos, pero los servidores siempre estaban llenos de tramposos.',   '2025-12-07 21:15:00-05'),
-( 8,  3, 4, 'Los puzles de alquimia te obligan a pensar. Muy buen juego independiente.',            '2025-12-18 10:20:00-05'),
-(10,  2, 4, 'Rápido y vistoso; las curvas cerradas del último distrito son muy exigentes.',         '2026-01-02 19:40:00-05'),
-( 9,  4, 3, 'Gran escala, pero el inicio es lento y la diplomacia tiene poca profundidad.',         '2026-01-05 23:10:00-05'),
+( 7,  1, 5, 'Una obra maestra: el mundo abierto esconde secretos en cada rincón.',                    '2025-12-09 22:00:00-05'),
+( 7, 11, 2, 'Divertido con amigos, pero las partidas clasificatorias son muy tóxicas.',             '2025-12-07 21:15:00-05'),
+( 8,  3, 4, 'Sobrevivir al primer invierno con amigos es un caos hermoso. Muy buen indie.',         '2025-12-18 10:20:00-05'),
+(10,  2, 4, 'Los puzles con portales son geniales; el modo cooperativo es lo mejor.',               '2026-01-02 19:40:00-05'),
+( 9,  4, 3, 'Gran escala, pero el inicio es lento y la curva de aprendizaje es dura.',              '2026-01-05 23:10:00-05'),
 (11,  5, 5, 'El diseño de sonido da miedo de verdad. Jugarlo con audífonos es otra experiencia.',  '2026-01-08 00:30:00-05'),
-( 7,  2, 4, 'Muy entretenido para partidas cortas, aunque la banda sonora se repite.',              '2026-01-10 18:00:00-05'),
-(12,  1, 5, 'De lo mejor que he jugado este año; el sistema de combate es muy fluido.',             '2026-01-25 20:30:00-05'),
-(13,  4, 5, 'Las batallas de flotas con amigos son espectaculares.',                                '2026-02-15 21:00:00-05'),
-( 9,  6, 5, 'Ideal para partidas rápidas de estrategia. Muy recomendado.',                          '2026-03-01 14:00:00-05'),
-(10,  6, 4, 'Buen nivel de reto, aunque algunos mapas se sienten repetidos.',                       '2026-03-20 16:45:00-05'),
-(11,  3, 3, 'Entretenido pero corto; esperaba más profundidad en la historia.',                    '2026-03-22 23:00:00-05'),
-(12,  7, 4, 'Relajante y con mucho cariño por la cultura andina.',                                  '2026-03-28 11:10:00-05'),
+( 7,  2, 4, 'Muy entretenido, y los diálogos de la IA son buenísimos.',                             '2026-01-10 18:00:00-05'),
+(12,  1, 5, 'De lo mejor que he jugado; los jefes son difíciles pero justos.',                      '2026-01-25 20:30:00-05'),
+(13,  4, 5, 'Las batallas de flotas en multijugador son espectaculares.',                           '2026-02-15 21:00:00-05'),
+( 9,  6, 5, 'Difícil pero muy gratificante. Muy recomendado.',                                      '2026-03-01 14:00:00-05'),
+(10,  6, 4, 'Buen nivel de reto, aunque algunas zonas se sienten repetidas.',                       '2026-03-20 16:45:00-05'),
+(11,  3, 3, 'Entretenido, pero solo es difícil de verdad las primeras horas.',                     '2026-03-22 23:00:00-05'),
+(12,  7, 4, 'Adictivo: gestionar el oxígeno de la colonia es un rompecabezas enorme.',              '2026-03-28 11:10:00-05'),
 (14,  1, 2, 'El juego es bueno pero en mi equipo se cierra cada media hora.',                      '2026-03-28 22:35:00-05'),
-( 7,  4, 4, 'Mucho contenido; las partidas largas pueden durar toda una tarde.',                    '2026-04-20 17:25:00-05'),
-(13,  8, 3, 'Los circuitos son bonitos pero el control al derrapar es impreciso.',                  '2026-05-03 20:00:00-05'),
+( 7,  4, 4, 'Mucho contenido; una partida puede durar toda una tarde.',                             '2026-04-20 17:25:00-05'),
+(13,  8, 3, 'Un clásico, aunque los gráficos ya se sienten viejos.',                                '2026-05-03 20:00:00-05'),
 ( 8,  1, 5, 'Valió cada peso. La banda sonora es increíble.',                                       '2026-05-20 13:50:00-05'),
-(15,  6, 5, 'Pocas veces un juego tan pequeño engancha tanto.',                                      '2026-07-25 18:05:00-05'),
+(15,  6, 5, 'Pocas veces un juego engancha tanto con cada jefe.',                                   '2026-07-25 18:05:00-05'),
 (10,  7, 5, 'Mi juego favorito para desconectarme después de clase.',                               '2026-08-15 21:20:00-05'),
-( 7,  5, 4, 'Atmósfera impecable; le faltan algunos sustos más en la recta final.',                 '2026-09-12 23:55:00-05');
+( 7,  5, 4, 'Atmósfera impecable; el Tyrant persiguiéndote da miedo de verdad.',                    '2026-09-12 23:55:00-05');
 
 -- ---------------------------------------------------------------------
 -- 13. AMISTAD (7)

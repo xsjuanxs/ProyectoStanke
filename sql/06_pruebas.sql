@@ -20,7 +20,7 @@ UPDATE usuario SET saldo = saldo - 500 WHERE id = 10;
 
 -- [R3] CHECK · RN-05: el precio no puede ser negativo (DEBE FALLAR)
 INSERT INTO videojuego (desarrollador_id, titulo, precio)
-VALUES (1, 'Pixel Dungeon Tactics II', -5.00);
+VALUES (1, 'DARK SOULS IV', -5.00);
 
 -- [R4] CHECK · RN-10: el descuento debe estar entre 1 y 90 (DEBE FALLAR)
 INSERT INTO promocion (nombre, descuento, fecha_inicio, fecha_fin)
@@ -59,7 +59,7 @@ VALUES ('Valeria Montoya', 'valeria.montoya@gmail.com', 'jugador');
 -- 2.4 CASO DE USO RF-03 · Publicar un videojuego
 -- =====================================================================
 
--- [P1] Éxito: Nebula Soft (desarrollador 5) registra un juego con 2 géneros y 2 imágenes
+-- [P1] Éxito: Capcom (desarrollador 5) registra un juego con 2 géneros y 2 imágenes
 CALL pr_publicar_videojuego(
     5, 'Leyendas del Amazonas',
     'Aventura de supervivencia río abajo por la selva amazónica, con fauna y comunidades reales como inspiración.',
@@ -90,7 +90,7 @@ CALL pr_publicar_videojuego(99, 'Ríos de Fuego', 'Plataformas en volcanes activ
                             15.99, '2027-05-01', ARRAY[6]::BIGINT[], NULL, NULL);
 
 -- [P4] Error: título repetido para el mismo desarrollador (DEBE FALLAR)
-CALL pr_publicar_videojuego(1, 'Chronos Odyssey', 'Remasterización.',
+CALL pr_publicar_videojuego(1, 'ELDEN RING', 'Remasterización.',
                             59.99, '2027-01-01', ARRAY[2]::BIGINT[], NULL, NULL);
 
 -- [P5] Comprobación: los intentos fallidos no crearon videojuegos (sigue habiendo 12)
@@ -154,7 +154,7 @@ CALL pr_crear_promocion('Semana Retro', 20, '2026-12-10', '2026-12-01',
 SELECT id, nombre, saldo FROM usuario WHERE id = 11;
 SELECT usuario_id, videojuego_id FROM lista_deseos WHERE usuario_id = 11;
 
--- [P11] Éxito: Daniel compra "Sombras de Cartagena" (34.99) con la promoción de 30 %
+-- [P11] Éxito: Daniel compra "Monster Hunter: World" (34.99) con la promoción de 30 %
 CALL pr_comprar_videojuego(11, 9, NULL);
 
 SELECT id, nombre, saldo FROM usuario WHERE id = 11;
@@ -203,10 +203,10 @@ CALL pr_reembolsar_compra(7, 3);
 -- 2.4 CASO DE USO RF-15 · Reporte de ventas del desarrollador
 -- =====================================================================
 
--- [P21] Éxito: ventas de PixelArt Studios (1) durante 2026
+-- [P21] Éxito: ventas de FromSoftware (1) durante 2026
 SELECT * FROM fn_reporte_ventas_desarrollador(1, '2026-01-01', '2026-12-31');
 
--- [P22] Éxito: ventas de Nebula Soft (5) en todo el periodo (incluye juegos sin ventas)
+-- [P22] Éxito: ventas de Capcom (5) en todo el periodo (incluye juegos sin ventas)
 SELECT * FROM fn_reporte_ventas_desarrollador(5, '2025-01-01', '2026-12-31');
 
 -- [P23] Error: desarrollador inexistente (DEBE FALLAR)
@@ -264,7 +264,7 @@ SELECT id, nombre, saldo FROM usuario WHERE id = 7;
 --                                              -- está bloqueada por FOR UPDATE
 --   COMMIT;
 --                                              ERROR: El usuario 15 ya tiene
---                                              "Sombras de Cartagena" en su biblioteca
+--                                              "Monster Hunter: World" en su biblioteca
 --
 -- Resultado: una sola compra y un solo descuento de saldo.
 -- =====================================================================
